@@ -14,6 +14,7 @@ import CreditPackagesModal from "./components/CreditPackagesModal";
 import FreeLimitModal from "./components/FreeLimitModal";
 import LegalPagesModal, { LegalPageType } from "./components/LegalPages";
 import { SpiritualUser } from "./types/spiritual";
+import { SpecialPlanModal, SpecialOrderReturn, OPEN_LOGIN_EVENT } from "./components/SpecialTarotPlan";
 
 export default function App() {
   const [user, setUser] = useState<SpiritualUser | null>(null);
@@ -22,6 +23,7 @@ export default function App() {
   const [showPackages, setShowPackages] = useState(false);
   const [showFreeLimit, setShowFreeLimit] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [showSpecial, setShowSpecial] = useState(false);
   const [legalModal, setLegalModal] = useState<{ isOpen: boolean; type: LegalPageType }>({
     isOpen: false,
     type: "privacy",
@@ -145,6 +147,17 @@ export default function App() {
     };
   }, []);
 
+  // Plano Especial: "Contratar" sem login abre o login do site.
+  useEffect(() => {
+    const openLogin = () => {
+      setShowSpecial(false);
+      setShowPackages(false);
+      setShowAuth(true);
+    };
+    window.addEventListener(OPEN_LOGIN_EVENT, openLogin);
+    return () => window.removeEventListener(OPEN_LOGIN_EVENT, openLogin);
+  }, []);
+
   useEffect(() => {
     if (!uid) return;
 
@@ -253,6 +266,15 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-3 lg:gap-8 w-full sm:w-auto justify-between sm:justify-end">
+          <button
+            type="button"
+            onClick={() => setShowSpecial(true)}
+            data-testid="special-plan-open"
+            title="Plano Especial: jogo de tarot com profissional"
+            className="shrink-0 px-3 py-2 lg:px-5 lg:py-3 rounded-xl lg:rounded-2xl border-2 border-amber-400/70 bg-black/60 text-amber-200 text-[10px] lg:text-xs font-black uppercase tracking-widest hover:bg-amber-500 hover:text-black transition-all shadow-[0_0_25px_rgba(245,158,11,0.35)] whitespace-nowrap"
+          >
+            ✨ Tarot <span className="hidden md:inline">com Profissional</span>
+          </button>
           {user ? (
             <div className="flex items-center gap-4 lg:gap-6 w-full sm:w-auto justify-between sm:justify-end">
               <div className="flex flex-col items-end">
@@ -352,13 +374,23 @@ export default function App() {
         </nav>
       </footer>
 
-      <AuthModal isOpen={showAuth} onClose={() => setShowAuth(false)} />
+      <AuthModal
+        isOpen={showAuth}
+        onClose={() => setShowAuth(false)}
+        onOpenSpecial={() => {
+          setShowAuth(false);
+          setShowSpecial(true);
+        }}
+      />
 
       <CreditPackagesModal
         isOpen={showPackages}
         onClose={() => setShowPackages(false)}
         userId={user?.uid}
       />
+
+      <SpecialPlanModal isOpen={showSpecial} onClose={() => setShowSpecial(false)} />
+      <SpecialOrderReturn />
 
       <FreeLimitModal
         isOpen={showFreeLimit}

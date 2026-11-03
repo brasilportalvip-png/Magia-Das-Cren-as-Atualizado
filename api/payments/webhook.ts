@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { MercadoPagoConfig, Payment } from "mercadopago";
 import { getDb, admin } from "../_lib/firebaseAdmin.js";
 import { PLANS } from "./create.js";
+import { isSpecialReference, settleSpecialOrder, SPECIAL_ORDERS, SPECIAL_ORDER_ID } from "../_lib/specialPlanService.js";
 
 export function verifyWebhookSignature(req: any): { valid: boolean; reason?: string } {
   const secret = process.env.MERCADO_PAGO_WEBHOOK_SECRET;
@@ -120,6 +121,42 @@ export default async function handler(req: any, res: any) {
       },
       { merge: true }
     );
+
+    // Plano Especial (jogo de tarot com profissional): pedido próprio, NÃO credita créditos.
+    if (isSpecialReference(externalRef)) {
+      const orderId = String(externalRef);
+      if (!SPECIAL_ORDER_ID.test(orderId)) {
+        return res.status(400).json({ error: "Pedido especial inválido." });
+      }
+      if (status !== "approved") {
+        if (status === "rejected" || status === "cancelled") {
+          const orderRef = db.collection(SPECIAL_ORDERS).doc(orderId);
+          await db.runTransaction(async (t) => {
+            const snap = await t.get(orderRef);
+            if (snap.exists && snap.data()?.status !== "paid") {
+              t.set(orderRef, { status: "rejected", providerPaymentId: String(paymentId), updatedAt: new Date().toISOString() }, { merge: true });
+            }
+          });
+        }
+        return res.status(200).json({ received: true, status, special: true });
+      }
+      const decision = await settleSpecialOrder(db, orderId, String(paymentId), paymentData);
+      if (decision === "order_missing") {
+        await db.collection("payment_errors").add({
+          paymentId: String(paymentId),
+          externalReference: orderId,
+          reason: "special_order_not_found",
+          amount: transactionAmount,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        return res.status(400).json({ error: "Pedido especial não encontrado." });
+      }
+      if (decision === "paid" || decision === "already_processed") {
+        return res.status(200).json({ success: true, received: true, special: true, paid: true });
+      }
+      console.error(`[WEBHOOK_SPECIAL_REJECTED] ${decision} order=${orderId} payment=${paymentId}`);
+      return res.status(400).json({ error: `Pagamento especial recusado: ${decision}` });
+    }
 
     // Only process approved payments
     if (status !== "approved") {

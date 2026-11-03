@@ -7,6 +7,7 @@ import registerCheckHandler from "./api/security/register-check";
 import paymentCreateHandler from "./api/payments/create";
 import paymentWebhookHandler from "./api/payments/webhook";
 import paymentStatusHandler from "./api/payments/status";
+import paymentSpecialHandler from "./api/payments/special";
 import accountDeleteHandler from "./api/account/delete";
 import accountDeleteHistoryHandler from "./api/account/delete-history";
 import healthHandler from "./api/health";
@@ -47,6 +48,7 @@ app.all("/api/gemini/chat", geminiChatHandler);
 app.all("/api/security/register-check", registerCheckHandler);
 app.all("/api/payments/create", paymentCreateHandler);
 app.all("/api/payments/webhook", paymentWebhookHandler);
+app.all("/api/payments/special", paymentSpecialHandler);
 app.all("/api/payments/status", paymentStatusHandler);
 app.all("/api/payments/status/:paymentId", (req, res) => {
   req.query = req.query || {};
