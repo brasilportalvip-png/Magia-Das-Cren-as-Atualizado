@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { SPIRITUAL_PACKAGES, CreditPackage } from '../types/spiritual';
 import { auth } from '../lib/firebase';
+import SpecialTarotPlan from './SpecialTarotPlan';
 
 interface CreditPackagesModalProps {
   isOpen: boolean;
@@ -205,6 +206,8 @@ export default function CreditPackagesModal({
               </motion.div>
             ))}
           </div>
+
+          <SpecialTarotPlan variant="banner" />
 
           <div className="mt-12 p-8 bg-white/5 border border-white/10 rounded-3xl text-center space-y-4">
             <p className="text-white/60 text-xs font-medium italic">

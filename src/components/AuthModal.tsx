@@ -25,6 +25,8 @@ import {
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Abre o Plano Especial (jogo de tarot com profissional). */
+  onOpenSpecial?: () => void;
 }
 
 interface SecurityCheckResult {
@@ -36,7 +38,7 @@ interface SecurityCheckResult {
   error?: string;
 }
 
-export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose, onOpenSpecial }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'complete_profile'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -341,7 +343,7 @@ plan: 'free',
       {mode === 'complete_profile' && 'Consagrar Perfil'}
     </h2>
 
-                <button onClick={onClose} className="p-2 text-white/40 hover:text-white transition-colors">
+                <button onClick={onClose} aria-label="Fechar" data-testid="auth-close" className="p-2 text-white/40 hover:text-white transition-colors">
                   <X size={20} />
                 </button>
               </div>
@@ -526,6 +528,19 @@ plan: 'free',
                     </button>
                   )}
                 </div>
+              )}
+
+              {onOpenSpecial && mode !== 'complete_profile' && (
+                <button
+                  type="button"
+                  onClick={onOpenSpecial}
+                  data-testid="auth-special-plan"
+                  className="w-full p-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/15 via-amber-400/5 to-amber-500/15 text-left hover:border-amber-400 transition-all"
+                >
+                  <span className="block text-[10px] uppercase tracking-[0.25em] font-black text-amber-400">✨ Novo Plano Especial</span>
+                  <span className="block text-sm text-amber-50 font-bold mt-1">Jogo de Tarot com o Cigano · 1 hora · R$ 290</span>
+                  <span className="block text-[11px] text-white/50 mt-0.5">Tarot de Marselha 78 cartas · vídeo no WhatsApp ou foto e áudio · ver plano</span>
+                </button>
               )}
             </div>
           </motion.div>
