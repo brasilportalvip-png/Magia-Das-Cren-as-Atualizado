@@ -69,7 +69,11 @@ export default function AuthModal({ isOpen, onClose, onOpenSpecial }: AuthModalP
 
       const loadUser = async () => {
         const docRef = doc(db, 'users', auth.currentUser!.uid);
-        const snp = await getDoc(docRef);
+        const snp = await getDoc(docRef).catch(() => null);
+        if (!snp) {
+          setError('Sem conexão com o banco de dados agora. Verifique sua internet e atualize a página.');
+          return;
+        }
 
         if (snp.exists()) {
           const data = snp.data();

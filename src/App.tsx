@@ -163,9 +163,32 @@ export default function App() {
 
     const userRef = doc(db, "users", uid);
 
+    // Banco sem resposta por 10 s: avisa em vez de deixar a pessoa presa no formulário.
+    let reachedServer = false;
+    const offlineTimer = setTimeout(() => {
+      if (reachedServer) return;
+      setLoading(false);
+      setPaymentNotification({
+        type: "error",
+        message:
+          "Não conseguimos conectar ao banco de dados agora. Verifique sua internet (ou desative bloqueadores de anúncio) e atualize a página.",
+      });
+    }, 10000);
+
     const unsubDoc = onSnapshot(
       userRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
+        // Resposta só do cache local (sem internet com o banco): não conclui que o perfil
+        // não existe — antes isso abria o "completar perfil" sem Entrar/Criar conta.
+        if (snapshot.metadata.fromCache && !snapshot.exists()) return;
+        if (!snapshot.metadata.fromCache && !reachedServer) {
+          reachedServer = true;
+          clearTimeout(offlineTimer);
+          setPaymentNotification((current: typeof paymentNotification) =>
+            current?.message?.startsWith("Não conseguimos conectar ao banco") ? null : current
+          );
+        }
         if (snapshot.exists()) {
           const userData = snapshot.data() as SpiritualUser;
 
@@ -190,7 +213,10 @@ export default function App() {
       }
     );
 
-    return () => unsubDoc();
+    return () => {
+      clearTimeout(offlineTimer);
+      unsubDoc();
+    };
   }, [uid]);
 
   const handleUseCredit = async (amount: number = 1) => {
