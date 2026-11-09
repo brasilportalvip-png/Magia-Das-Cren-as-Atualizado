@@ -8,7 +8,9 @@ import {
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  signOut,
+  onAuthStateChanged
 } from 'firebase/auth';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
@@ -21,6 +23,8 @@ import {
   getGuardianAngel,
   getPlanetaryHour
 } from '../lib/spiritualUtils';
+
+type AuthMode = 'login' | 'register' | 'forgot' | 'complete_profile';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -39,7 +43,7 @@ interface SecurityCheckResult {
 }
 
 export default function AuthModal({ isOpen, onClose, onOpenSpecial }: AuthModalProps) {
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'complete_profile'>('login');
+  const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -52,7 +56,15 @@ export default function AuthModal({ isOpen, onClose, onOpenSpecial }: AuthModalP
   const [showPassword, setShowPassword] = useState(false);
 
   React.useEffect(() => {
-    if (isOpen && auth.currentUser) {
+    if (!isOpen) return;
+    // Sem ninguém logado, a janela SEMPRE abre em "Entrar / Criar conta"
+    // (antes ficava presa em "completar perfil" depois de sair da conta).
+    if (!auth.currentUser) {
+      setMode((current: AuthMode) => (current === 'complete_profile' ? 'login' : current));
+      setTempUid('');
+      return;
+    }
+    if (auth.currentUser) {
       setMode('complete_profile');
 
       const loadUser = async () => {
@@ -70,6 +82,25 @@ export default function AuthModal({ isOpen, onClose, onOpenSpecial }: AuthModalP
       loadUser();
     }
   }, [isOpen]);
+
+  // Saiu da conta com a janela aberta: volta para "Entrar / Criar conta" na hora.
+  React.useEffect(() => onAuthStateChanged(auth, (current: unknown) => {
+    if (!current) {
+      setMode((previous: AuthMode) => (previous === 'complete_profile' ? 'login' : previous));
+      setTempUid('');
+    }
+  }), []);
+
+  const handleSwitchAccount = async () => {
+    setError('');
+    setSuccessMsg('');
+    await signOut(auth).catch(() => undefined);
+    setName('');
+    setBirthDate('');
+    setBirthTime('');
+    setTempUid('');
+    setMode('login');
+  };
 
   const generateUUID = () => {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -527,6 +558,22 @@ plan: 'free',
                       Já possui acesso? <span className="text-amber-400">Entrar</span>
                     </button>
                   )}
+                </div>
+              )}
+
+              {mode === 'complete_profile' && auth.currentUser && (
+                <div className="flex flex-col items-center gap-2 pt-4 border-t border-white/5">
+                  <span className="text-[11px] text-white/40">
+                    Conectado como <span className="text-amber-200">{auth.currentUser.email}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSwitchAccount}
+                    data-testid="auth-switch-account"
+                    className="text-xs text-white/40 hover:text-amber-500 transition-colors uppercase tracking-widest font-black"
+                  >
+                    Não é você? <span className="text-amber-400">Entrar com outra conta ou criar conta</span>
+                  </button>
                 </div>
               )}
 
