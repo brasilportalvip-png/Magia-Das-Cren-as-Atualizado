@@ -29,3 +29,17 @@ describe("Portal de acesso (entrar / criar conta)", () => {
     expect(modal).toContain("Esqueci minha chave espiritual");
   });
 });
+
+describe("Banco do Firebase sem resposta (client is offline)", () => {
+  const app = fs.readFileSync(path.resolve(process.cwd(), "src/App.tsx"), "utf8");
+
+  it("resposta só do cache não abre o 'completar perfil'", () => {
+    expect(app).toContain("{ includeMetadataChanges: true }");
+    expect(app).toContain("if (snapshot.metadata.fromCache && !snapshot.exists()) return;");
+  });
+
+  it("avisa a pessoa quando o banco não responde", () => {
+    expect(app).toContain("Não conseguimos conectar ao banco de dados agora.");
+    expect(modal).toContain("getDoc(docRef).catch(() => null)");
+  });
+});
