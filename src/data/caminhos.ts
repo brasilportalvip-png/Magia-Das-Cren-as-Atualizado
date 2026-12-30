@@ -4,7 +4,7 @@
  */
 import type { PerfilNatal } from '../../serverlib/pessoa.js';
 import { CHAMADO, simples } from '../../serverlib/services/bookSubjects.js';
-import { isCrisisMessage } from '../../serverlib/services/careService.js';
+import { isCrisisMessage, perguntaSobreSuicidio } from '../../serverlib/services/careService.js';
 
 /** Uma fala da conversa: `ele` é o Cigano Pablo. */
 export interface Fala { id: string; de: 'ele' | 'pessoa'; texto: string; quando: string; mesa?: string[] }
@@ -34,7 +34,7 @@ export function temaDe(texto: string): Tema {
 }
 
 /** Assunto em que ele só acolhe: sem livro, sem agrado, sem recarga. */
-export const horaDeAcolher = (texto: string) => temaDe(texto) === 'saude' || isCrisisMessage(texto);
+export const horaDeAcolher = (texto: string) => temaDe(texto) === 'saude' || isCrisisMessage(texto) || perguntaSobreSuicidio(texto);
 
 export interface Jogo { id: string; nome: string; texto: string; pedido: string; rx: RegExp; espera: string[]; nascimento?: true }
 const LIVRO_ABERTO = 'Abrindo o livro da casa no que saiu';

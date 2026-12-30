@@ -8,6 +8,7 @@ import { abrirMesa, lerComLivro } from './leitura.js';
 import { nomeDaOutraPessoa, perfilNatal } from './pessoa.js';
 import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from './presenca.js';
 import { perguntasLivres } from './services/bookSubjects.js';
+import { FECHO_DE_CUIDADO, isCrisisMessage, perguntaSobreSuicidio } from './services/careService.js';
 import { getGeminiClient } from './services/geminiService.js';
 
 /** Tudo que a pessoa já perguntou e ouviu aqui. Sem memória, a consulta segue. */
@@ -19,6 +20,12 @@ export async function falasGuardadas(uid: string): Promise<Fala[]> {
     console.warn('[MEMORIA] Conversa anterior indisponível:', e);
     return [];
   }
+}
+
+/** Quem falou há pouco da própria dor não recebe esses relatos: recebe cuidado. */
+export async function dorRecente(uid: string, dias = 30): Promise<boolean> {
+  const desde = Date.now() - dias * 864e5;
+  return (await falasGuardadas(uid)).some((f) => f.de === 'pessoa' && new Date(f.quando).getTime() > desde && isCrisisMessage(f.texto));
 }
 
 function contaDaPessoa(user: UserProfile): string {
@@ -160,5 +167,6 @@ OBEDEÇA AO TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do liv
     temperatura: modo === 'receita' ? 0.3 : modo === 'ensino' ? 0.5 : 0.8,
     maxTokens: modo === 'vida' ? 3200 : 5000,
   });
+  if (perguntaSobreSuicidio(pergunta)) return { texto: `${texto}\n\n${FECHO_DE_CUIDADO}`, mesa: [], tipo: 'conversa' };
   return { texto, mesa: mesa.pecas.map((p) => p.titulo), raw: mesa.raw, tipo: mesa.tipo ?? 'conversa' };
 }

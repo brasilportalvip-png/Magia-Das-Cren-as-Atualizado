@@ -2,8 +2,8 @@ import crypto from "crypto";
 import { verifyAuthToken, getDb, admin } from "./_lib/firebaseAdmin.js";
 import { checkRateLimit, getClientIp } from "./_lib/rateLimit.js";
 import { calculateConsultationCost, debitCredits, refundCredits, markDebitCompleted } from "./_lib/ledger.js";
-import { palavraDele } from "../serverlib/palavra.js";
-import { careReply, isCrisisMessage } from "../serverlib/services/careService.js";
+import { dorRecente, palavraDele } from "../serverlib/palavra.js";
+import { careReply, isCrisisMessage, perguntaSobreSuicidio } from "../serverlib/services/careService.js";
 import { logger } from "../serverlib/services/logger.js";
 import { getTemporalContext } from "../src/oraculos/temporalEngine.js";
 import { perfilDaFicha, type UserProfile } from "../src/types/spiritual.js";
@@ -84,7 +84,7 @@ export default async function handler(req: any, res: any) {
     });
 
     // Sofrimento grave não vira consulta nem cobrança: a resposta é de cuidado e não gasta créditos.
-    if (isCrisisMessage(message)) {
+    if (isCrisisMessage(message) || (perguntaSobreSuicidio(message) && (await dorRecente(uid)))) {
       const texto = careReply(message);
       await guardar(texto, {}).catch((e: unknown) => logger.warn("Conversa de cuidado não foi guardada", { error: String(e) }));
       return res.status(200).json({ success: true, text: texto, mesa: [], consultationId: chave, cost: 0, creditsRemaining: user.credits, requestId });
