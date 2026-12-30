@@ -10,7 +10,8 @@ export const INTERVALO_MS = 90_000;
 export const MAXIMO_POR_VISITA = 10;
 /** Depois de uma resposta, dá tempo de ler antes de falar de novo. */
 export const DEPOIS_DA_RESPOSTA_MS = 40_000;
-const VEZ = 'pablo_recado_vez';
+/** Cada lista tem a sua conta: o agrado abre toda visita e nenhum recado é pulado. */
+const VEZ = { agrado: 'pablo_vez_agrado', livro: 'pablo_vez_livro' };
 
 const ler = (chave: string) => { try { return localStorage.getItem(chave); } catch { return null; } };
 const gravar = (chave: string, valor: string) => { try { localStorage.setItem(chave, valor); } catch { /* sem armazenamento */ } };
@@ -35,6 +36,8 @@ export function RecadosDele({ pausado, nome, tema, creditos, respostas, onEscrev
   const [vistos, setVistos] = useState(0);
   const [lidas, setLidas] = useState(0);
   const passo = useRef(0);
+  /** Quantos recados gerais já apareceram nesta visita. */
+  const gerais = useRef(0);
 
   useEffect(() => {
     if (pausado) { setAtual(null); return; }
@@ -45,11 +48,12 @@ export function RecadosDele({ pausado, nome, tema, creditos, respostas, onEscrev
         relogio = window.setTimeout(tentar, 10_000);
         return;
       }
-      const vez = Number(ler(VEZ)) || 0;
+      const daVez = gerais.current % 2 === 0 ? 'agrado' : 'livro';
+      const vez = (Number(ler(VEZ[daVez])) || 0) * 2 + (daVez === 'livro' ? 1 : 0);
       passo.current = respostas > lidas ? 0 : passo.current + 1;
       const recado = escolherRecado({ vez, nome, tema, creditos, respostas, passo: passo.current });
       // A volta dos 60 só anda quando um deles aparece: assim nenhum é pulado.
-      if (recado === proximoRecado(vez)) gravar(VEZ, String((vez + 1) % 6000));
+      if (recado === proximoRecado(vez)) { gravar(VEZ[daVez], String((Math.floor(vez / 2) + 1) % 3000)); gerais.current += 1; }
       setLidas(respostas);
       setAtual(recado);
       setVistos((n) => n + 1);
