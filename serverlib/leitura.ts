@@ -126,7 +126,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const abertos = abertosDo(citado.raw);
     const pedeEbo = PEDE_RECEITA.test(plano(mensagem));
     return {
-      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
+      pecas: [], perguntas: [...(pedeEbo ? [...(abertos ? [ebosDoOdu(abertos), CUIDADOS_DO_EBO] : []), trabalhosDoOdu(citado.raw, abertos)] : []), { query: mensagem, titulo: '', frase: mensagem, take: 5 }, ...oracleBookQuestions(citado.raw, mensagem)], rotulo: citado.name, ensina: true,
       regra: `A pessoa perguntou sobre o odù ${citado.name}. Nenhum jogo foi feito: não diga que este odù saiu para ela. Ensine sobre ele como o livro da casa traz.`,
     };
   }
@@ -141,7 +141,8 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     if (!certos.length && PEDE_RECEITA.test(f) && !orixaCitado(mensagem) && !/\b(exu|odu|pombagira|padilha|mulambo|cipriano|preto velho)\b/.test(f) && (['amor', 'dinheiro', 'trabalho', 'protecao'].includes(tema) || /\bcaminhos?\b/.test(f))) certos.push(...receitaPara(tema));
     // Pediu para aprender um assunto que é título de capítulo: esse capítulo vem do começo.
     const pedido = palavrasDoPedido(f.replace(CHAMADO, ''));
-    const capitulo: BookQuestion[] = pedido && (PEDE_ENSINO.test(f) || PEDE_RECEITA.test(f)) ? [{ query: pedido, titulo: pedido, take: 5 }] : [];
+    // E o título que estiver escrito na pergunta abre sempre.
+    const capitulo: BookQuestion[] = [{ query: pedido || f, titulo: PEDE_ENSINO.test(f) || PEDE_RECEITA.test(f) ? pedido : '', frase: mensagem, take: 5 }];
     const sonho = coisasDoSonho(mensagem);
     if (sonho.length) capitulo.unshift({ query: sonho.join(' '), sonho, take: 6 });
     return { pecas: [], perguntas: [...certos, ...capitulo, ...perguntasLivres(mensagem), ...(daVida ? receitaPara(tema) : [])], regra: SEM_JOGO, ensina: certos.length > 0 && !PEDE_RECEITA.test(f) };

@@ -285,6 +285,12 @@ describe('Recados, agrados e textos', () => {
       expect(`${r.marca} ${r.chamada} ${r.texto} ${r.botao}`).not.toMatch(OUTRA_CASA);
     }
   });
+  it('Pablo pede o agrado primeiro, aos 15 segundos, e o botão está na entrada, na conversa e no rodapé', () => {
+    expect(proximoRecado(0).tipo).toBe('agrado');
+    expect(proximoRecado(1).tipo).toBe('livro');
+    expect(fs.readFileSync('src/components/RecadosDele.tsx', 'utf8')).toContain('PRIMEIRO_MS = 15_000');
+    for (const f of ['src/pages/Entrance.tsx', 'src/pages/Chat.tsx', 'src/App.tsx']) expect(fs.readFileSync(f, 'utf8'), f).toContain('onClick={abrirAgrado}');
+  });
   it('toda foto existe e o agrado certo vem primeiro', () => {
     for (const f of new Set([...AGRADOS, ...RECADOS.agrado].map((a) => a.foto))) expect(fs.existsSync(`public/image/agrados/${f}.webp`), String(f)).toBe(true);
     expect(agradosPara('amor')[0].nome).toBe('Flores');

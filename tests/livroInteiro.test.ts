@@ -67,3 +67,20 @@ it('para que serve o ebó numerado: vale a palavra do livro', () => {
   expect(finalidadeDoLivro(escrito, livro)).toBe(saiu);
   expect(finalidadeDoLivro(escrito, '')).toBe(escrito);
 });
+
+describe('O título escrito na pergunta abre o capítulo', () => {
+  const abre = async (titulo: string, pergunta: string) => {
+    const banco = fakeFirestore();
+    cloud.__useCloudForTests(banco);
+    await cloud.cloudIngest([{ title: 'Outro livro da casa', tradition: 'Umbanda', content: [`# ${titulo}`, texto('Aqui está o ensino certo do capítulo.'), '# 5. Preceitos e proibições', texto('Não comer quiabo.')].join('\n\n') }]);
+    await preparar();
+    cloud.__useCloudForTests(banco);
+    return (await ler(pergunta)).includes('ensino certo do capítulo');
+  };
+  it('mesmo quando o título é feito só de palavras comuns ou de nome de odù', async () => {
+    expect(await abre('O que é um orixá', 'o que é um orixá?')).toBe(true);
+    expect(await abre('O que são os dragões', 'Pablo, o que são os dragões?')).toBe(true);
+    expect(await abre('3. O que nasceu em Ọ̀ṣẹ́ Méjì', 'o que nasceu em Oxé Meji?')).toBe(true);
+    expect(await abre('4. O que Òfún Méjì diz na consulta', 'o que Ofun Meji diz na consulta?')).toBe(true);
+  });
+});

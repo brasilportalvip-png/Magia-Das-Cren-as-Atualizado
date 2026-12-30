@@ -35,7 +35,7 @@ const STOPWORDS_PT = new Set([
   'em', 'no', 'na', 'nos', 'nas', 'por', 'para', 'com', 'sem', 'sob', 'sobre', 'entre',
   'ate', 'apos', 'e', 'ou', 'mas', 'que', 'se', 'como', 'quando', 'onde', 'porque',
   'qual', 'quais', 'quem', 'foi', 'sao', 'ser', 'esta', 'estao', 'este', 'esta', 'isso',
-  'isto', 'aquele', 'aquela', 'ele', 'ele', 'eles', 'elas', 'eu', 'tu', 'nos', 'vos',
+  'isto', 'aquele', 'aquela', 'ele', 'ela', 'eles', 'elas', 'eu', 'tu', 'nos', 'vos',
   'meu', 'minha', 'seu', 'sua', 'teu', 'tua', 'nao', 'sim', 'mais', 'menos', 'muito',
   'muita', 'pouco', 'tambem', 'ja', 'ainda', 'ao', 'aos', 'pelo', 'pela', 'pelos',
   'pelas', 'num', 'numa', 'duma', 'dum', 'foi', 'era', 'tem', 'ter', 'pode', 'podem',

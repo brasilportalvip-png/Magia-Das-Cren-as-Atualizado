@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { BookOpen, Shield } from 'lucide-react';
+import { BookOpen, Gift, Shield } from 'lucide-react';
 import { PrimeiraPalavra } from '../components/PrimeiraPalavra';
 import { useApp } from '../contexts/AppContext';
 
 /** A porta: ele aparece, fala primeiro e faz a conta de quem chegou, antes de pedir cadastro. */
 export const Entrance: React.FC = () => {
-  const { user } = useApp();
+  const { user, abrirAgrado } = useApp();
   const navigate = useNavigate();
   if (user) return <Navigate to="/chat" replace />;
   const entrar = (dia?: string) => navigate('/entrar?tab=register', { state: dia ? { nascimento: dia } : undefined });
@@ -39,12 +39,13 @@ export const Entrance: React.FC = () => {
         <div id="entrance_actions" className="mt-4 grid grid-cols-2 gap-3">
           <Link id="btn_enter_faith" to="/entrar" className="grid min-h-[54px] place-items-center rounded-xl border border-zinc-400 bg-noite/90 text-lg font-bold text-white hover:border-white">Entrar</Link>
           <button id="btn_consecrate_account" type="button" onClick={() => entrar()} className="min-h-[54px] rounded-xl border border-ouro bg-noite/90 text-lg font-bold text-ouro hover:bg-vinho cursor-pointer">Criar conta</button>
+          <button id="btn_agrado" type="button" onClick={abrirAgrado} className="col-span-2 flex min-h-[54px] items-center justify-center gap-2 rounded-xl border border-ouro/60 bg-vinho/90 text-lg font-bold text-ouro-claro hover:border-ouro cursor-pointer"><Gift className="h-5 w-5" /> Deixar um agrado</button>
         </div>
 
         <div className="mt-6 space-y-4 rounded-3xl bg-noite/90 p-5 text-base leading-relaxed text-zinc-100">
           <p id="subtitle" className="text-lg">Pergunte ao Cigano Pablo sobre amor, dinheiro, trabalho, família, proteção e caminhos. Peça o tarot, os búzios, o Ifá, a numerologia ou o seu mapa.</p>
           <p className="flex gap-3"><BookOpen className="mt-0.5 h-6 w-6 shrink-0 text-ouro" /><span><strong className="text-white">Um livro como cabeça.</strong> O que ele ensina vem das 3.985 páginas do livro da casa.</span></p>
-          <p className="flex gap-3"><Shield className="mt-0.5 h-6 w-6 shrink-0 text-ouro" /><span><strong className="text-white">Só entre vocês.</strong> A sua conversa fica guardada na sua conta, e você apaga quando quiser.</span></p>
+          <p className="flex gap-3"><Shield className="mt-0.5 h-6 w-6 shrink-0 text-ouro" /><span><strong className="text-white">Guardado na sua conta.</strong> Você relê as conversas quando quiser, e apaga quando quiser.</span></p>
           <p className="font-bold text-ouro">Ganhe 7 créditos no cadastro. Cada pergunta ou consulta usa 5 créditos.</p>
           <p id="disclaimer" className="border-t border-vinho-2 pt-4 text-zinc-300">Este ambiente respeita todas as crenças e oferece orientação espiritual e oracular. Não substitui ajuda médica, psicológica, jurídica ou financeira.</p>
         </div>
