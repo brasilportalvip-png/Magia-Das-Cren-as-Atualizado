@@ -25,14 +25,12 @@ interface Props {
   creditos?: number;
   /** Quantas respostas chegaram nesta visita. */
   respostas: number;
-  /** Na porta, dá mais tempo antes do primeiro. */
-  visitante?: boolean;
   onEscrever: (texto: string) => void;
   onAgrado: () => void;
   onRecarga: () => void;
 }
 
-export function RecadosDele({ pausado, nome, tema, creditos, respostas, visitante, onEscrever, onAgrado, onRecarga }: Props) {
+export function RecadosDele({ pausado, nome, tema, creditos, respostas, onEscrever, onAgrado, onRecarga }: Props) {
   const [atual, setAtual] = useState<Recado | null>(null);
   const [vistos, setVistos] = useState(0);
   const [lidas, setLidas] = useState(0);
@@ -56,7 +54,7 @@ export function RecadosDele({ pausado, nome, tema, creditos, respostas, visitant
       setAtual(recado);
       setVistos((n) => n + 1);
     };
-    relogio = window.setTimeout(tentar, respostas > lidas ? DEPOIS_DA_RESPOSTA_MS : vistos === 0 ? (visitante ? 45_000 : PRIMEIRO_MS) : INTERVALO_MS);
+    relogio = window.setTimeout(tentar, respostas > lidas ? DEPOIS_DA_RESPOSTA_MS : vistos === 0 ? PRIMEIRO_MS : INTERVALO_MS);
     return () => window.clearTimeout(relogio);
   }, [pausado, atual, vistos, lidas, respostas, nome, tema, creditos]);
 

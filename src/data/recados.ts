@@ -77,9 +77,9 @@ const monta = (tipo: 'livro' | 'agrado', linhas: Linha[]): Recado[] =>
 
 export const RECADOS: Record<'livro' | 'agrado', Recado[]> = { livro: monta('livro', LIVRO), agrado: monta('agrado', AGRADO) };
 
-/** Livro e agrado se revezam; cada lista só repete depois da volta completa. */
+/** Agrado e livro se revezam, e o agrado abre a volta; cada lista só repete depois da volta completa. */
 export function proximoRecado(vez: number): Recado {
-  const lista = RECADOS[vez % 2 === 0 ? 'livro' : 'agrado'];
+  const lista = RECADOS[vez % 2 === 0 ? 'agrado' : 'livro'];
   return lista[Math.floor(vez / 2) % lista.length];
 }
 

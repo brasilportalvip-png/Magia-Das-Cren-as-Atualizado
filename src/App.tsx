@@ -40,16 +40,17 @@ const LEGAIS: Array<[string, LegalPageType]> = [
   ['/contato', 'contact'], ['/politica-de-privacidade', 'privacy'], ['/privacidade', 'privacy'],
 ];
 /** Aqui ele não interrompe: cadastro, pagamento, painel e textos legais. */
-const SEM_RECADO = ['/entrar', '/planos', '/admin', '/livro', '/perfil', ...LEGAIS.map(([p]) => p)];
+const SEM_RECADO = ['/entrar', '/planos', '/admin', '/livro', ...LEGAIS.map(([p]) => p)];
 
 function Rodape() {
-  const { abrirSuporte } = useApp();
+  const { abrirSuporte, abrirAgrado } = useApp();
   const link = 'min-h-[44px] inline-flex items-center underline underline-offset-4 hover:text-ouro cursor-pointer';
   return (
     <footer className="border-t border-vinho-2/70 bg-noite/95 px-4 py-7 text-center text-base text-zinc-200">
       <p className="font-nome text-xl font-bold text-ouro">Magia das Crenças</p>
       <p className="mx-auto mt-1 max-w-xl">Orientação espiritual e oracular. Não substitui médico, psicólogo, advogado ou quem cuida do seu dinheiro.</p>
       <div className="mt-3 flex flex-wrap justify-center gap-x-6">
+        <button type="button" onClick={abrirAgrado} className={link}>Deixar um agrado</button>
         <Link to="/planos" className={link}>Planos</Link>
         <button type="button" onClick={abrirSuporte} className={link}>Suporte</button>
         <a href="/politica-de-privacidade.html" className={link}>Privacidade (LGPD)</a>
@@ -164,7 +165,6 @@ function Site() {
         tema={assunto}
         creditos={user?.credits}
         respostas={visita.quantas}
-        visitante={!user}
         onEscrever={(texto) => {
           setRascunho(texto);
           navigate('/chat');
