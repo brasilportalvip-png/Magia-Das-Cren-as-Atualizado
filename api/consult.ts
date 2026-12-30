@@ -98,7 +98,8 @@ export default async function handler(req: any, res: any) {
     const registroRef = userRef.collection("credit_logs").doc(chave);
     const debito = await registroRef.get();
     if (debito.exists) {
-      const jaVoltou = (await userRef.collection("credit_logs").doc(`refund_${chave}`).get()).exists;
+      const devolucao = await userRef.collection("credit_logs").doc(`refund_${chave}`).get();
+      const jaVoltou = devolucao.exists && devolucao.data()?.status !== "refund_pending";
       if (!jaVoltou && debito.data()?.status === "debited") {
         if (Date.now() - quando(debito.data()?.createdAt) < CONSULTA_PERDIDA_MS) return falha(409, "OPERATION_IN_PROGRESS", "Pablo ainda está respondendo. Aguarde um instante.");
         const voltou = await refundCredits({ uid, amount: cost, reason: "Consulta interrompida antes da resposta", originalTransactionId: chave });

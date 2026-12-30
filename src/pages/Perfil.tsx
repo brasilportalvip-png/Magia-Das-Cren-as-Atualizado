@@ -8,7 +8,7 @@ const PLANOS: Record<string, string> = { silver: 'Plano Prata', gold: 'Plano Our
 const dataBr = (iso?: string) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split('-').reverse().join('/') : iso || '');
 
 export const Perfil: React.FC = () => {
-  const { user, natal, falas, logout, esquecerFalas } = useApp();
+  const { user, natal, falas, logout, esquecerFalas, setAviso } = useApp();
   const [apagar, setApagar] = useState<LegalPageType | null>(null);
   const navigate = useNavigate();
   if (!user) return null;
@@ -50,7 +50,7 @@ export const Perfil: React.FC = () => {
           <Lista itens={conta} />
         </section>
       )}
-      {apagar && <LegalPagesModal isOpen type={apagar} onClose={() => setApagar(null)} onAccountDeleted={() => navigate('/')} onHistoryDeleted={esquecerFalas} />}
+      {apagar && <LegalPagesModal isOpen type={apagar} onClose={() => setApagar(null)} onAccountDeleted={() => { navigate('/'); setAviso({ tipo: 'certo', texto: 'A sua conta e as suas conversas foram excluídas.' }); }} onHistoryDeleted={esquecerFalas} />}
       <section className={`${caixa} lg:col-span-2`}>
         <h2 className="font-titulo text-3xl font-bold text-ouro">O que você já me perguntou</h2>
         {perguntas.length === 0 && <p className="mt-2 text-lg text-zinc-200">Ainda nada. A primeira pergunta é sempre a que mais pesa.</p>}

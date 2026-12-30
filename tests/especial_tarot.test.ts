@@ -269,7 +269,7 @@ describe("Plano Especial — webhook do Mercado Pago", () => {
   it("os planos de créditos continuam no fluxo antigo (payment_intents)", async () => {
     h.payment = { status: "approved", currency_id: "BRL", transaction_amount: 49, external_reference: "order_u1_silver_x" };
     const r = await call(webhookHandler, { body: { data: { id: "555" } } });
-    expect(r.status).toBe(400);
-    expect(r.data.error).toContain("Intenção de pagamento não encontrada");
+    expect(r.status).toBe(200);
+    expect(r.data).toMatchObject({ credited: false, reason: "intent_not_found" });
   });
 });

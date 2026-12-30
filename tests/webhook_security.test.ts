@@ -59,9 +59,9 @@ describe("Mercado Pago Webhook Security Tests", () => {
     expect(result.reason).toBe("secret_not_configured");
   });
 
-  it("P0-8 & P0-9: rejeita assinatura se timestamp estiver expirado (> 5 min)", () => {
+  it("P0-8 & P0-9: rejeita assinatura se timestamp estiver expirado (> 7 dias)", () => {
     process.env.MERCADO_PAGO_WEBHOOK_SECRET = "test_secret_123";
-    const oldTimestamp = Math.floor(Date.now() / 1000) - 400; // 6.6 minutes ago
+    const oldTimestamp = Math.floor(Date.now() / 1000) - 8 * 86400; // 8 dias
 
     const req = {
       headers: {

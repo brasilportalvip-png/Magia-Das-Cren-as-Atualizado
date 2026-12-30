@@ -2,40 +2,9 @@ import crypto from "crypto";
 import { MercadoPagoConfig, Preference } from "mercadopago";
 import { verifyAuthToken, getDb, admin } from "../_lib/firebaseAdmin.js";
 import { checkRateLimit, getClientIp } from "../_lib/rateLimit.js";
+import { PLANS } from "../_lib/plans.js";
 
-export const PLANS: Record<
-  string,
-  { id: string; title: string; amount: number; credits: number; planName: string }
-> = {
-  silver: {
-    id: "silver",
-    title: "Plano Prata - Magia das Crenças",
-    amount: 49,
-    credits: 50,
-    planName: "silver",
-  },
-  prata: {
-    id: "silver",
-    title: "Plano Prata - Magia das Crenças",
-    amount: 49,
-    credits: 50,
-    planName: "silver",
-  },
-  gold: {
-    id: "gold",
-    title: "Plano Ouro - Magia das Crenças",
-    amount: 120,
-    credits: 125,
-    planName: "gold",
-  },
-  ouro: {
-    id: "gold",
-    title: "Plano Ouro - Magia das Crenças",
-    amount: 120,
-    credits: 125,
-    planName: "gold",
-  },
-};
+export { PLANS };
 
 export default async function handler(req: any, res: any) {
   const requestId = crypto.randomUUID();
@@ -103,7 +72,7 @@ export default async function handler(req: any, res: any) {
     const preference = new Preference(mp);
 
     const appUrl = process.env.APP_URL || "https://www.magiadascrencas.com.br";
-    const externalRef = `order_${userId}_${plan.id}_${crypto.randomUUID()}`;
+    const externalRef = `order_${plan.id}_${crypto.randomUUID()}`;
 
     // Record authoritative payment intent in Firestore
     const db = getDb();

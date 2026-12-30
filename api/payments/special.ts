@@ -3,7 +3,8 @@ import { MercadoPagoConfig, Preference } from "mercadopago";
 import { verifyAuthToken, getDb, admin } from "../_lib/firebaseAdmin.js";
 import { checkRateLimit, getClientIp } from "../_lib/rateLimit.js";
 import { getSpecialPlan, TAROT_PLAN } from "../_lib/specialPlans.js";
-import { SPECIAL_ORDERS, SPECIAL_ORDER_ID } from "../_lib/specialPlanService.js";
+import { findPaymentByReference } from "../_lib/packageSettlement.js";
+import { SPECIAL_ORDERS, SPECIAL_ORDER_ID, settleSpecialOrder } from "../_lib/specialPlanService.js";
 
 /**
  * Plano Especial — Magia do Tarot (jogo com profissional, R$ 290).
@@ -111,8 +112,23 @@ async function orderStatus(req: any, res: any, requestId: string) {
     return res.status(400).json({ success: false, code: "INVALID_ORDER", error: "Pedido inválido.", requestId });
   }
   try {
-    const snap = await getDb().collection(SPECIAL_ORDERS).doc(id).get();
+    const db = getDb();
+    const pedido = db.collection(SPECIAL_ORDERS).doc(id);
+    let snap = await pedido.get();
     if (!snap.exists) return res.status(404).json({ success: false, code: "NOT_FOUND", error: "Pedido não encontrado.", requestId });
+    // Se o aviso do Mercado Pago ainda não chegou, pergunta direto a ele.
+    const token = process.env.MERCADO_PAGO_ACCESS_TOKEN;
+    if (token && snap.data()?.status !== "paid") {
+      try {
+        const pagamento = await findPaymentByReference(token, id);
+        if (pagamento?.status === "approved") {
+          await settleSpecialOrder(db, id, String(pagamento.id), pagamento);
+          snap = await pedido.get();
+        }
+      } catch (e: any) {
+        console.warn("[SPECIAL_STATUS_MP_WARN]", e?.message || e);
+      }
+    }
     const o = snap.data() || {};
     // Só o necessário para a tela de agendamento (sem dados pessoais).
     return res.status(200).json({

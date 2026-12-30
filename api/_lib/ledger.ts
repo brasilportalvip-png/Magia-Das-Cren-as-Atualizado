@@ -133,7 +133,8 @@ export async function refundCredits(params: {
   try {
     await db.runTransaction(async (t) => {
       const existingRefund = await t.get(logRef);
-      if (existingRefund.exists) {
+      // "refund_pending" é a devolução que falhou: ainda precisa ser feita.
+      if (existingRefund.exists && existingRefund.data()?.status !== "refund_pending") {
         return; // Idempotent refund
       }
 
