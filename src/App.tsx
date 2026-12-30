@@ -9,7 +9,9 @@ import { RecadosDele } from './components/RecadosDele';
 import { OPEN_LOGIN_EVENT, SpecialOrderReturn } from './components/SpecialTarotPlan';
 import { BarraDeBaixo, Topo } from './components/Topo';
 import { AppProvider, useApp } from './contexts/AppContext';
+import { cabecaDaPagina } from './lib/cabeca';
 import { horaDeAcolher, temaDe } from './data/caminhos';
+import { compraEsperando, guardarCompra } from './lib/compra';
 import { auth } from './lib/firebase';
 import { Chat } from './pages/Chat';
 import { Entrance } from './pages/Entrance';
@@ -69,25 +71,33 @@ function useVoltaDoPagamento() {
   const { setAviso, apiFetch } = useApp();
   useEffect(() => {
     const situacao = volta.get('payment');
-    if (!situacao) return;
-    window.history.replaceState({}, document.title, window.location.pathname);
+    // Sem volta do Mercado Pago, confere em silêncio a compra que ficou esperando (Pix pago depois).
+    const esperando = situacao ? '' : compraEsperando();
+    if (!situacao && !esperando) return;
+    if (situacao) window.history.replaceState({}, document.title, window.location.pathname);
     if (situacao === 'failure') { setAviso({ tipo: 'erro', texto: 'O pagamento não foi concluído no Mercado Pago. Nada foi cobrado por aqui.' }); return; }
-    setAviso({ tipo: 'espera', texto: 'Conferindo o seu pagamento no Mercado Pago…' });
+    if (situacao) setAviso({ tipo: 'espera', texto: 'Conferindo o seu pagamento no Mercado Pago…' });
     // A sessão demora um instante para voltar depois do Mercado Pago.
     const parar = onAuthStateChanged(auth, async (u) => {
       if (!u) return;
       parar();
       const q = new URLSearchParams();
       const pagamento = volta.get('payment_id') || volta.get('collection_id');
-      if (volta.get('ref')) q.set('ref', volta.get('ref')!);
+      const pedido = volta.get('ref') || esperando;
+      if (pedido) q.set('ref', pedido);
       if (pagamento) q.set('paymentId', pagamento);
       try {
         const res = await apiFetch(`/api/payments/status?${q}`);
         const dados: any = await res.json();
-        setAviso(res.ok && dados.approved
-          ? { tipo: 'certo', texto: 'Pagamento aprovado. Os seus créditos já estão na conta.' }
-          : { tipo: 'espera', texto: 'O Mercado Pago ainda está confirmando. Os créditos entram sozinhos assim que aprovar.' });
-      } catch { setAviso({ tipo: 'espera', texto: 'Os créditos entram sozinhos assim que o Mercado Pago aprovar.' }); }
+        const certo = res.ok && dados.credited === true;
+        const recusado = res.ok && ['rejected', 'cancelled'].includes(dados.status);
+        if (certo || recusado || dados.status === 'in_review' || [403, 404].includes(res.status)) guardarCompra('');
+        if (certo) setAviso({ tipo: 'certo', texto: 'Pagamento aprovado. Os seus créditos já estão na conta.' });
+        else if (res.ok && dados.status === 'in_review') setAviso({ tipo: 'erro', texto: 'O seu pagamento precisa ser conferido. Toque em Suporte e conte o que houve.' });
+        else if (!situacao) return;
+        else if (recusado) setAviso({ tipo: 'erro', texto: 'O Mercado Pago não aprovou este pagamento. Você pode tentar de novo em Planos.' });
+        else setAviso({ tipo: 'espera', texto: 'O Mercado Pago ainda está confirmando. Os créditos entram sozinhos assim que aprovar.' });
+      } catch { if (situacao) setAviso({ tipo: 'espera', texto: 'Os créditos entram sozinhos assim que o Mercado Pago aprovar.' }); }
     });
     return () => parar();
   }, []);
@@ -120,10 +130,10 @@ function Site() {
   const assunto = visita.pergunta ? (horaDeAcolher(visita.pergunta) ? 'saude' : temaDe(visita.pergunta)) : undefined;
 
   useVoltaDoPagamento();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { window.scrollTo(0, 0); cabecaDaPagina(pathname); }, [pathname]);
   // Plano Especial: "Contratar" sem login leva para o login do site.
   useEffect(() => {
-    const entrar = () => navigate('/entrar');
+    const entrar = () => navigate('/entrar', { state: { voltar: '/planos' } });
     window.addEventListener(OPEN_LOGIN_EVENT, entrar);
     return () => window.removeEventListener(OPEN_LOGIN_EVENT, entrar);
   }, [navigate]);

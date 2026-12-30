@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import SpecialTarotPlan from '../components/SpecialTarotPlan';
 import { ORACLE_QUESTION_COST, PACOTES, type Pacote } from '../config/pricing';
 import { useApp } from '../contexts/AppContext';
+import { guardarCompra } from '../lib/compra';
 
 export const Planos: React.FC = () => {
   const { user, sessao, apiFetch } = useApp();
@@ -10,12 +11,13 @@ export const Planos: React.FC = () => {
   const [indo, setIndo] = useState('');
   const [erro, setErro] = useState('');
   const comprar = async (p: Pacote) => {
-    if (!sessao) { navigate('/entrar'); return; }
+    if (!sessao) { navigate('/entrar', { state: { voltar: '/planos' } }); return; }
     setErro(''); setIndo(p.id);
     try {
       const res = await apiFetch('/api/payments/create', { method: 'POST', body: JSON.stringify({ packageId: p.id }) });
       const dados: any = await res.json().catch(() => ({}));
       if (!res.ok || !dados.checkoutUrl) throw new Error(dados.error || 'O Mercado Pago não abriu agora. Tente de novo.');
+      guardarCompra(String(dados.externalReference || ''));
       window.location.href = dados.checkoutUrl;
     } catch (e: any) { setErro(e?.message || 'O Mercado Pago não abriu agora. Tente de novo.'); setIndo(''); }
   };

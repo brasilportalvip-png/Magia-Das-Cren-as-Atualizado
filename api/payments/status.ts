@@ -1,6 +1,8 @@
+import crypto from "crypto";
 import { MercadoPagoConfig, Payment } from "mercadopago";
 import { verifyAuthToken, getDb } from "../_lib/firebaseAdmin.js";
 import { checkRateLimit } from "../_lib/rateLimit.js";
+import { findPaymentByReference, settlePackagePayment } from "../_lib/packageSettlement.js";
 
 export default async function handler(req: any, res: any) {
   const requestId = crypto.randomUUID();
@@ -84,57 +86,38 @@ export default async function handler(req: any, res: any) {
         });
       }
 
-      // If already marked as credited in internal database
+      // Já creditado: o aviso do Mercado Pago chegou antes.
       if (data?.status === "credited") {
-        return res.status(200).json({
-          success: true,
-          status: "approved",
-          credited: true,
-          credits: data?.credits,
-          requestId,
-        });
+        return res.status(200).json({ success: true, status: "approved", approved: true, credited: true, credits: data?.credits, requestId });
       }
     }
 
-    // Query Mercado Pago directly if paymentId exists
+    // O aviso ainda não chegou: pergunta direto ao Mercado Pago e credita aqui mesmo, uma vez só.
     const token = process.env.MERCADO_PAGO_ACCESS_TOKEN;
-    if (paymentId && token) {
+    const pedido = intentDoc?.exists ? String(intentDoc.data()?.externalReference || ref || "") : "";
+    if (token && pedido) {
       try {
-        const mp = new MercadoPagoConfig({ accessToken: token });
-        const paymentClient = new Payment(mp);
-        const paymentData: any = await paymentClient.get({ id: String(paymentId) });
-
-        const metadata = paymentData?.metadata || {};
-        const paymentOwner = metadata.userId || metadata.user_id;
-
-        if (paymentOwner && paymentOwner !== decoded.uid) {
-          return res.status(403).json({
-            success: false,
-            code: "FORBIDDEN",
-            error: "Acesso negado.",
-            requestId,
-          });
+        let pagamento: any = null;
+        if (paymentId) {
+          pagamento = await new Payment(new MercadoPagoConfig({ accessToken: token })).get({ id: String(paymentId) }).catch(() => null);
+          // O número veio do endereço: só vale se for mesmo deste pedido.
+          if (pagamento?.external_reference !== pedido) pagamento = null;
         }
-
-        const status = paymentData?.status;
-        return res.status(200).json({
-          success: true,
-          status,
-          approved: status === "approved",
-          requestId,
-        });
-      } catch (mpErr) {
-        console.warn("[MP_STATUS_QUERY_WARN]", mpErr);
+        if (pagamento?.status !== "approved") pagamento = (await findPaymentByReference(token, pedido)) || pagamento;
+        if (pagamento) {
+          const status = String(pagamento.status || "pending");
+          if (status !== "approved") return res.status(200).json({ success: true, status, approved: false, credited: false, requestId });
+          const acerto = await settlePackagePayment(db, String(pagamento.id), pagamento);
+          const credited = acerto === "credited" || acerto === "already_credited";
+          return res.status(200).json({ success: true, status: credited ? "approved" : "in_review", approved: credited, credited, ...(credited ? { credits: intentDoc!.data()?.credits } : {}), requestId });
+        }
+      } catch (mpErr: any) {
+        console.warn("[MP_STATUS_QUERY_WARN]", mpErr?.message || mpErr);
       }
     }
 
     if (intentDoc && intentDoc.exists) {
-      return res.status(200).json({
-        success: true,
-        status: intentDoc.data()?.status || "pending",
-        approved: intentDoc.data()?.status === "credited",
-        requestId,
-      });
+      return res.status(200).json({ success: true, status: intentDoc.data()?.status || "pending", approved: false, credited: false, requestId });
     }
 
     return res.status(404).json({

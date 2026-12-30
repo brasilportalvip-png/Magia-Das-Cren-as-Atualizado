@@ -54,6 +54,9 @@ export default function LegalPagesModal({
     setHistoryError("");
   }, [type, isOpen]);
 
+  // No celular as abas rolam para o lado: a aba aberta fica sempre à vista.
+  useEffect(() => { document.querySelector("[data-abas-legais] .shadow-lg, [data-abas-legais] .text-white.bg-amber-600, [data-abas-legais] .bg-rose-600")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [activeTab, isOpen]);
+
   // A11y: Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -72,7 +75,7 @@ export default function LegalPagesModal({
     setHistoryError("");
     try {
       const token = await auth.currentUser?.getIdToken();
-      if (!token) throw new Error("Usuário não autenticado.");
+      if (!token) throw new Error("Entre na sua conta primeiro.");
 
       const response = await fetch("/api/account/delete-history", {
         method: "POST",
@@ -110,7 +113,7 @@ export default function LegalPagesModal({
 
     try {
       const token = await auth.currentUser?.getIdToken();
-      if (!token) throw new Error("Usuário não autenticado.");
+      if (!token) throw new Error("Entre na sua conta primeiro.");
 
       const response = await fetch("/api/account/delete", {
         method: "POST",
@@ -153,7 +156,7 @@ export default function LegalPagesModal({
       <div className="w-full max-w-4xl bg-zinc-950 border border-amber-500/20 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
         {/* Header Tabs */}
         <div className="relative p-3 pr-16 border-b border-white/10 bg-black/50">
-          <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap [&>button]:shrink-0">
+          <div data-abas-legais className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap [&>button]:shrink-0">
             <button
               onClick={() => setActiveTab("privacy")}
               className={`min-h-[44px] px-3 py-1.5 rounded-xl text-base font-bold transition-all flex items-center gap-1.5 ${
@@ -264,7 +267,7 @@ export default function LegalPagesModal({
 
           {activeTab === "terms" && (
             <div className="space-y-4">
-              <h2 className="text-2xl font-titulo text-amber-400 font-bold">
+              <h2 id="legal-modal-title" className="text-2xl font-titulo text-amber-400 font-bold">
                 Termos e Condições de Uso
               </h2>
               <p className="text-base text-white/80">Última atualização: 01 de outubro de 2026</p>
@@ -291,7 +294,7 @@ export default function LegalPagesModal({
 
           {activeTab === "cookies" && (
             <div className="space-y-4">
-              <h2 className="text-2xl font-titulo text-amber-400 font-bold">
+              <h2 id="legal-modal-title" className="text-2xl font-titulo text-amber-400 font-bold">
                 Política de Armazenamento e Cookies
               </h2>
               <p>
@@ -308,7 +311,7 @@ export default function LegalPagesModal({
 
           {activeTab === "contact" && (
             <div className="space-y-4">
-              <h2 className="text-2xl font-titulo text-amber-400 font-bold">
+              <h2 id="legal-modal-title" className="text-2xl font-titulo text-amber-400 font-bold">
                 Canais de Atendimento e Suporte
               </h2>
               <div className="p-4 bg-white/5 border border-white/10 rounded-2xl space-y-2">
@@ -322,7 +325,7 @@ export default function LegalPagesModal({
 
           {activeTab === "history_deletion" && (
             <div className="space-y-4">
-              <h2 className="text-2xl font-titulo text-amber-400 font-bold flex items-center gap-2">
+              <h2 id="legal-modal-title" className="text-2xl font-titulo text-amber-400 font-bold flex items-center gap-2">
                 <RotateCcw size={22} />
                 Limpeza do Histórico de Consultas
               </h2>
@@ -356,7 +359,7 @@ export default function LegalPagesModal({
             <div className="space-y-4">
               <div className="flex items-center gap-3 text-rose-400">
                 <AlertTriangle size={28} />
-                <h2 className="text-2xl font-titulo font-bold">
+                <h2 id="legal-modal-title" className="text-2xl font-titulo font-bold">
                   Exclusão Definitiva de Conta e Dados (LGPD)
                 </h2>
               </div>

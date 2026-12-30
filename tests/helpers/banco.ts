@@ -23,6 +23,7 @@ export function bancoFalso() {
   return {
     docs,
     collection: (n: string) => colecao(n),
+    batch() { const ops: Array<() => Promise<void>> = []; return { update: (r: any, d: any) => { ops.push(() => r.update(d)); }, delete: (r: any) => { ops.push(() => r.delete()); }, commit: async () => { for (const op of ops) await op(); } }; },
     getAll: async (...rs: any[]) => Promise.all(rs.map((r) => r.get())),
     runTransaction(fn: any) {
       const roda = fila.then(async () => {

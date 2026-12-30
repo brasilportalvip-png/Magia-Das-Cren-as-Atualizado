@@ -1,8 +1,12 @@
 import crypto from "crypto";
 import { MercadoPagoConfig, Payment } from "mercadopago";
 import { getDb, admin } from "../_lib/firebaseAdmin.js";
-import { PLANS } from "./create.js";
+import { settlePackagePayment } from "../_lib/packageSettlement.js";
 import { isSpecialReference, settleSpecialOrder, SPECIAL_ORDERS, SPECIAL_ORDER_ID } from "../_lib/specialPlanService.js";
+
+const JANELA_DO_AVISO_MS = 7 * 24 * 60 * 60 * 1000;
+/** `body.id` é o número do aviso, não do pagamento: usar ele perderia a compra. */
+const idDoPagamento = (req: any): string => String(req.query?.["data.id"] || req.body?.data?.id || req.query?.id || "");
 
 export function verifyWebhookSignature(req: any): { valid: boolean; reason?: string } {
   const secret = process.env.MERCADO_PAGO_WEBHOOK_SECRET;
@@ -40,17 +44,18 @@ export function verifyWebhookSignature(req: any): { valid: boolean; reason?: str
     return { valid: false, reason: "malformed_signature" };
   }
 
-  // P0-9: Validate timestamp window (max 5 minutes)
+  // O Mercado Pago manda a hora em segundos ou em milésimos, e repete o aviso por dias quando não
+  // consegue entregar. Repetir não credita de novo: o valor vem da API deles e entra uma vez só.
   const tsNum = Number(ts);
-  if (isNaN(tsNum)) {
+  if (!Number.isFinite(tsNum)) {
     return { valid: false, reason: "invalid_timestamp" };
   }
-  const now = Math.floor(Date.now() / 1000);
-  if (Math.abs(now - tsNum) > 300) {
+  const enviadoEm = tsNum > 1e11 ? tsNum : tsNum * 1000;
+  if (Math.abs(Date.now() - enviadoEm) > JANELA_DO_AVISO_MS) {
     return { valid: false, reason: "timestamp_expired" };
   }
 
-  const dataId = req.query?.["data.id"] || req.body?.data?.id || "";
+  const dataId = idDoPagamento(req).toLowerCase();
   const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
   const hmac = crypto.createHmac("sha256", secret).update(manifest).digest("hex");
 
@@ -71,6 +76,10 @@ export default async function handler(req: any, res: any) {
     return res.status(200).json({ received: true });
   }
 
+  // Avisos de outros assuntos (merchant_order, assinatura...) não são pagamento.
+  const assunto = String(req.body?.type || req.query?.type || req.query?.topic || req.body?.topic || "payment");
+  if (assunto !== "payment") return res.status(200).json({ received: true, ignored: "not_a_payment" });
+
   try {
     // P0-7: Fail-closed signature verification
     const sigCheck = verifyWebhookSignature(req);
@@ -81,12 +90,7 @@ export default async function handler(req: any, res: any) {
       return res.status(401).json({ error: `Assinatura inválida: ${sigCheck.reason}` });
     }
 
-    const paymentId =
-      req.body?.data?.id ||
-      req.body?.id ||
-      req.query?.id ||
-      req.query?.["data.id"];
-
+    const paymentId = idDoPagamento(req);
     if (!paymentId) {
       return res.status(200).json({ received: true, ignored: "no_payment_id" });
     }
@@ -101,7 +105,14 @@ export default async function handler(req: any, res: any) {
     const paymentClient = new Payment(mp);
 
     // P0-10: Fetch payment directly from official Mercado Pago API
-    const paymentData: any = await paymentClient.get({ id: String(paymentId) });
+    let paymentData: any;
+    try {
+      paymentData = await paymentClient.get({ id: String(paymentId) });
+    } catch (e: any) {
+      // Pagamento que não existe (teste do painel do Mercado Pago): encerra. Outra falha: pede para avisar de novo.
+      if (Number(e?.status || e?.statusCode) === 404) return res.status(200).json({ received: true, ignored: "payment_not_found" });
+      throw e;
+    }
     const status = paymentData?.status;
     const currency = paymentData?.currency_id;
     const externalRef = paymentData?.external_reference;
@@ -163,132 +174,12 @@ export default async function handler(req: any, res: any) {
       return res.status(200).json({ received: true, status });
     }
 
-    // P0-10: Must be BRL
-    if (currency !== "BRL") {
-      console.error(`[WEBHOOK_REJECTED] Currency mismatch: ${currency}`);
-      return res.status(400).json({ error: "Moeda inválida" });
+    const acerto = await settlePackagePayment(db, String(paymentId), paymentData);
+    if (acerto === "credited" || acerto === "already_credited") {
+      return res.status(200).json({ success: true, received: true, credited: true });
     }
-
-    // P0-10: Payment intent is the single source of truth
-    if (!externalRef) {
-      console.error(`[WEBHOOK_REJECTED] Missing external_reference on payment ${paymentId}`);
-      return res.status(400).json({ error: "external_reference ausente" });
-    }
-
-    const intentRef = db.collection("payment_intents").doc(externalRef);
-    const intentSnap = await intentRef.get();
-
-    if (!intentSnap.exists) {
-      console.error(`[WEBHOOK_FRAUD_WARN] Intent not found for externalReference: ${externalRef}`);
-      await db.collection("payment_errors").add({
-        paymentId: String(paymentId),
-        externalReference: externalRef,
-        reason: "intent_not_found",
-        amount: transactionAmount,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      return res.status(400).json({ error: "Intenção de pagamento não encontrada." });
-    }
-
-    const intent = intentSnap.data() || {};
-    const userId = intent.userId;
-    const expectedPackageId = intent.packageId;
-    const expectedAmount = Number(intent.expectedAmount || intent.amount || 0);
-    const expectedCredits = Number(intent.credits || 0);
-    const expectedPlan = intent.plan || "silver";
-
-    // P0-10: Rigorous integrity checks against internal intent
-    if (transactionAmount !== expectedAmount) {
-      console.error(
-        `[WEBHOOK_FRAUD_WARN] Amount mismatch. Expected ${expectedAmount}, got ${transactionAmount}`
-      );
-      await db.collection("payment_errors").add({
-        paymentId: String(paymentId),
-        externalReference: externalRef,
-        userId,
-        reason: "amount_mismatch",
-        expectedAmount,
-        actualAmount: transactionAmount,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      return res.status(400).json({ error: "Valor do pagamento diverge da intenção." });
-    }
-
-    // P0-11: Validate package from PLANS table, NEVER infer from amount
-    const planConfig = PLANS[expectedPackageId];
-    if (!planConfig || planConfig.credits !== expectedCredits) {
-      console.error(`[WEBHOOK_ERROR] Invalid package in intent: ${expectedPackageId}`);
-      return res.status(400).json({ error: "Pacote inválido na intenção de pagamento." });
-    }
-
-    // P0-13: Real Firestore transaction idempotency check
-    const paymentDocRef = db.collection("payments").doc(String(paymentId));
-    const userRef = db.collection("users").doc(userId);
-    const creditLogRef = userRef.collection("credit_logs").doc(`pay_${paymentId}`);
-
-    await db.runTransaction(async (t) => {
-      const existingPayment = await t.get(paymentDocRef);
-      if (existingPayment.exists && existingPayment.data()?.status === "credited") {
-        return; // Already credited - perfectly idempotent
-      }
-
-      const userDoc = await t.get(userRef);
-      const currentCredits = userDoc.exists ? Number(userDoc.data()?.credits || 0) : 0;
-      const newBalance = currentCredits + expectedCredits;
-
-      t.set(
-        userRef,
-        {
-          uid: userId,
-          credits: newBalance,
-          plan: expectedPlan,
-          lastPurchaseAt: admin.firestore.FieldValue.serverTimestamp(),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
-
-      t.set(
-        intentRef,
-        {
-          status: "credited",
-          paymentId: String(paymentId),
-          creditedAt: admin.firestore.FieldValue.serverTimestamp(),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
-
-      t.set(paymentDocRef, {
-        paymentId: String(paymentId),
-        externalReference: externalRef,
-        userId,
-        packageId: expectedPackageId,
-        plan: expectedPlan,
-        amount: transactionAmount,
-        currency,
-        credits: expectedCredits,
-        status: "credited",
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-
-      t.set(creditLogRef, {
-        transactionId: `pay_${paymentId}`,
-        uid: userId,
-        type: "purchase",
-        amount: expectedCredits,
-        balanceBefore: currentCredits,
-        balanceAfter: newBalance,
-        packageId: expectedPackageId,
-        plan: expectedPlan,
-        paymentId: String(paymentId),
-        externalReference: externalRef,
-        status: "completed",
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-    });
-
-    return res.status(200).json({ success: true, received: true, credited: true });
+    // Decisão final: repetir o aviso não muda nada. O motivo fica em payment_errors.
+    return res.status(200).json({ received: true, credited: false, reason: acerto });
   } catch (error: any) {
     console.error("[PAYMENT_WEBHOOK_ERROR]", error?.message || error);
     // P0-14: Classify internal errors properly so MP can retry

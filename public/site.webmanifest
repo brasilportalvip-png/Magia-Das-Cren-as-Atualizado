@@ -9,8 +9,13 @@
   "lang": "pt-BR",
   "icons": [
     {
+      "src": "/image/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
       "src": "/image/Magia%20Das%20Cren%C3%A7as%20Logo.png",
-      "sizes": "192x192 512x512",
+      "sizes": "512x512",
       "type": "image/png"
     }
   ]

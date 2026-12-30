@@ -84,27 +84,26 @@ for (const sub of subcollections) {
 
     // P1-1 & P1-3: Anonymize financial records for legal/fiscal retention
     const anonymizedHash = crypto.createHash("sha256").update(uid).digest("hex").slice(0, 16);
-    try {
-      const intentsSnap = await db
-        .collection("payment_intents")
-        .where("userId", "==", uid)
-        .get();
-
-      if (!intentsSnap.empty) {
+    const semDono = {
+      userId: `anonymized_${anonymizedHash}`,
+      userEmail: "deleted@lgpd.anonymized",
+      ip: "0.0.0.0",
+      anonymizedAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
+    /** Percorre os registros da pessoa em blocos, até não sobrar nenhum com o nome dela. */
+    const percorrer = async (colecao: string, campo: string, acao: (batch: any, ref: any) => void) => {
+      while (true) {
+        const snap = await db.collection(colecao).where(campo, "==", uid).limit(400).get();
+        if (snap.empty) return;
         const batch = db.batch();
-        intentsSnap.forEach((doc) => {
-          batch.update(doc.ref, {
-            userId: `anonymized_${anonymizedHash}`,
-            userEmail: "deleted@lgpd.anonymized",
-            ip: "0.0.0.0",
-            anonymizedAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
-        });
+        snap.docs.forEach((d) => acao(batch, d.ref));
         await batch.commit();
       }
-    } catch (e) {
-      console.warn("[ANONYMIZE_PAYMENTS_WARN]", e);
+    };
+    for (const colecao of ["payment_intents", "payment_logs", "payments", "payment_errors", "special_orders"]) {
+      await percorrer(colecao, "userId", (batch, ref) => batch.update(ref, semDono));
     }
+    await percorrer("security_logs", "uid", (batch, ref) => batch.delete(ref));
 
     // Delete user document
     await userRef.delete();
