@@ -25,6 +25,7 @@ interface LegalPagesModalProps {
   type: LegalPageType;
   onClose: () => void;
   onAccountDeleted?: () => void;
+  onHistoryDeleted?: () => void;
 }
 
 export default function LegalPagesModal({
@@ -32,6 +33,7 @@ export default function LegalPagesModal({
   type,
   onClose,
   onAccountDeleted,
+  onHistoryDeleted,
 }: LegalPagesModalProps) {
   const [activeTab, setActiveTab] = useState<LegalPageType>(type);
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -86,6 +88,7 @@ export default function LegalPagesModal({
       }
 
       setHistorySuccess(true);
+      onHistoryDeleted?.();
       setTimeout(() => {
         setHistorySuccess(false);
       }, 4000);
@@ -149,11 +152,11 @@ export default function LegalPagesModal({
     >
       <div className="w-full max-w-4xl bg-zinc-950 border border-amber-500/20 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
         {/* Header Tabs */}
-        <div className="p-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-black/50">
-          <div className="flex flex-wrap gap-2">
+        <div className="relative p-3 pr-16 border-b border-white/10 bg-black/50">
+          <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap [&>button]:shrink-0">
             <button
               onClick={() => setActiveTab("privacy")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-3 py-1.5 rounded-xl text-base font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === "privacy"
                   ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
                   : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
@@ -163,7 +166,7 @@ export default function LegalPagesModal({
             </button>
             <button
               onClick={() => setActiveTab("terms")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-3 py-1.5 rounded-xl text-base font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === "terms"
                   ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
                   : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
@@ -173,7 +176,7 @@ export default function LegalPagesModal({
             </button>
             <button
               onClick={() => setActiveTab("cookies")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-3 py-1.5 rounded-xl text-base font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === "cookies"
                   ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
                   : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
@@ -183,7 +186,7 @@ export default function LegalPagesModal({
             </button>
             <button
               onClick={() => setActiveTab("contact")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-3 py-1.5 rounded-xl text-base font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === "contact"
                   ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
                   : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
@@ -193,7 +196,7 @@ export default function LegalPagesModal({
             </button>
             <button
               onClick={() => setActiveTab("history_deletion")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-3 py-1.5 rounded-xl text-base font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === "history_deletion"
                   ? "bg-amber-600 text-white"
                   : "bg-amber-950/40 text-amber-300 hover:bg-amber-900/60"
@@ -203,7 +206,7 @@ export default function LegalPagesModal({
             </button>
             <button
               onClick={() => setActiveTab("deletion")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-3 py-1.5 rounded-xl text-base font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === "deletion"
                   ? "bg-rose-600 text-white"
                   : "bg-rose-950/40 text-rose-300 hover:bg-rose-900/60"
@@ -216,43 +219,43 @@ export default function LegalPagesModal({
           <button
             onClick={onClose}
             aria-label="Fechar janela"
-            className="p-2 text-white/60 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
+            className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-zinc-800 text-white hover:bg-vinho cursor-pointer"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Content Body */}
-        <div className="p-6 md:p-8 overflow-y-auto space-y-6 text-sm text-white/80 leading-relaxed font-sans">
+        <div className="p-6 md:p-8 overflow-y-auto space-y-6 text-lg text-white/90 leading-relaxed font-sans">
           {activeTab === "privacy" && (
             <div className="space-y-4">
-              <h2 id="legal-modal-title" className="text-2xl font-serif text-amber-400 font-bold">
+              <h2 id="legal-modal-title" className="text-2xl font-titulo text-amber-400 font-bold">
                 Política de Privacidade e Proteção de Dados (LGPD)
               </h2>
-              <p className="text-xs text-white/50">Última atualização: 01 de outubro de 2026</p>
+              <p className="text-base text-white/80">Última atualização: 01 de outubro de 2026</p>
 
               <p>
                 O portal <strong>Magia das Crenças</strong> atua em estrita conformidade com a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018 - LGPD).
               </p>
 
-              <h3 className="text-base font-bold text-white pt-2">1. Dados Tratados e Finalidade</h3>
+              <h3 className="text-xl font-bold text-white pt-2">1. Dados Tratados e Finalidade</h3>
               <ul className="list-disc pl-5 space-y-1">
-                <li><strong>Identificação:</strong> Nome, data e hora de nascimento informados para os cálculos oraculares (Astrologia, Odù, Numerologia).</li>
+                <li><strong>Identificação:</strong> Nome, data e hora de nascimento informados para os cálculos oraculares (Astrologia, Numerologia, Anjos).</li>
                 <li><strong>Segurança Técnica:</strong> Identificador técnico de dispositivo (deviceId) e endereço IP utilizados para mitigação antifraude e controle de abuso.</li>
                 <li><strong>Consultas:</strong> O histórico de consultas espirituais é armazenado na conta do usuário para consulta própria.</li>
               </ul>
 
-              <h3 className="text-base font-bold text-white pt-2">2. Provedores e Processamento com IA</h3>
+              <h3 className="text-xl font-bold text-white pt-2">2. Provedores e Processamento</h3>
               <p>
-                Os dados das consultas podem ser enviados ao serviço Gemini (Google Cloud) para geração e interpretação oracular simbólica, em conformidade com os termos e políticas do provedor. O processamento de pagamentos é efetuado integralmente pelo Mercado Pago.
+                Os dados das consultas são enviados ao serviço Gemini (Google Cloud), que processa o texto de forma automática para compor a resposta, em conformidade com os termos e políticas do provedor. O processamento de pagamentos é efetuado integralmente pelo Mercado Pago.
               </p>
 
-              <h3 className="text-base font-bold text-white pt-2">3. Retenção Legal e Fiscal</h3>
+              <h3 className="text-xl font-bold text-white pt-2">3. Retenção Legal e Fiscal</h3>
               <p>
                 Em conformidade com a legislação tributária brasileira e o Marco Civil da Internet, dados de faturamento e logs de transação financeira são retidos de forma anonimizada pelo prazo estritamente necessário para cumprimento de obrigações legais, prevenção a fraudes e defesa jurídica em caso de chargeback.
               </p>
 
-              <h3 className="text-base font-bold text-white pt-2">4. Seus Direitos (Art. 18 LGPD)</h3>
+              <h3 className="text-xl font-bold text-white pt-2">4. Seus Direitos (Art. 18 LGPD)</h3>
               <p>
                 Você pode solicitar a visualização, correção, limpeza de histórico de leituras ou eliminação definitiva da sua conta a qualquer momento nas abas correspondentes deste painel.
               </p>
@@ -261,25 +264,25 @@ export default function LegalPagesModal({
 
           {activeTab === "terms" && (
             <div className="space-y-4">
-              <h2 className="text-2xl font-serif text-amber-400 font-bold">
+              <h2 className="text-2xl font-titulo text-amber-400 font-bold">
                 Termos e Condições de Uso
               </h2>
-              <p className="text-xs text-white/50">Última atualização: 01 de outubro de 2026</p>
+              <p className="text-base text-white/80">Última atualização: 01 de outubro de 2026</p>
 
-              <h3 className="text-base font-bold text-white pt-2">1. Natureza do Serviço</h3>
+              <h3 className="text-xl font-bold text-white pt-2">1. Natureza do Serviço</h3>
               <p>
-                O <strong>Magia das Crenças</strong> é uma plataforma dedicada ao autoconhecimento, reflexão filosófica e simbolismo esotérico através da sabedoria do <strong>Cigano Pablo</strong> e oráculos tradicionais.
+                O <strong>Magia das Crenças</strong> é uma plataforma dedicada ao autoconhecimento, à espiritualidade e aos oráculos através da sabedoria do <strong>Cigano Pablo</strong> e oráculos tradicionais.
               </p>
-              <div className="p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl text-amber-200 text-xs">
+              <div className="p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl text-amber-200 text-base">
                 <strong>Aviso Legal Importante:</strong> As leituras possuem finalidade exclusivamente oracular, reflexiva e de entretenimento cultural. Em nenhuma hipótese substituem consultas, pareceres ou diagnósticos médicos, psicológicos, psiquiátricos, jurídicos ou financeiros profissionais.
               </div>
 
-              <h3 className="text-base font-bold text-white pt-2">2. Créditos e Reembolso (CDC)</h3>
+              <h3 className="text-xl font-bold text-white pt-2">2. Créditos e Reembolso (CDC)</h3>
               <p>
                 A aquisição de créditos é efetuada mediante pagamento único via Mercado Pago. Em consonância com o Código de Defesa do Consumidor (Art. 49), o usuário pode solicitar arrependimento no prazo legal de 7 dias caso os créditos ainda não tenham sido integralmente consumidos em consultas oraculares.
               </p>
 
-              <h3 className="text-base font-bold text-white pt-2">3. Conduta Proibida</h3>
+              <h3 className="text-xl font-bold text-white pt-2">3. Conduta Proibida</h3>
               <p>
                 É expressamente proibido o uso de automações, scrapers, ataques de negação de serviço, injeção de comandos maliciosos ou compartilhamento abusivo de credenciais.
               </p>
@@ -288,7 +291,7 @@ export default function LegalPagesModal({
 
           {activeTab === "cookies" && (
             <div className="space-y-4">
-              <h2 className="text-2xl font-serif text-amber-400 font-bold">
+              <h2 className="text-2xl font-titulo text-amber-400 font-bold">
                 Política de Armazenamento e Cookies
               </h2>
               <p>
@@ -305,7 +308,7 @@ export default function LegalPagesModal({
 
           {activeTab === "contact" && (
             <div className="space-y-4">
-              <h2 className="text-2xl font-serif text-amber-400 font-bold">
+              <h2 className="text-2xl font-titulo text-amber-400 font-bold">
                 Canais de Atendimento e Suporte
               </h2>
               <div className="p-4 bg-white/5 border border-white/10 rounded-2xl space-y-2">
@@ -319,7 +322,7 @@ export default function LegalPagesModal({
 
           {activeTab === "history_deletion" && (
             <div className="space-y-4">
-              <h2 className="text-2xl font-serif text-amber-400 font-bold flex items-center gap-2">
+              <h2 className="text-2xl font-titulo text-amber-400 font-bold flex items-center gap-2">
                 <RotateCcw size={22} />
                 Limpeza do Histórico de Consultas
               </h2>
@@ -335,7 +338,7 @@ export default function LegalPagesModal({
               )}
 
               {historyError && (
-                <p className="text-rose-400 text-xs font-bold">{historyError}</p>
+                <p className="text-rose-400 text-base font-bold">{historyError}</p>
               )}
 
               <button
@@ -353,7 +356,7 @@ export default function LegalPagesModal({
             <div className="space-y-4">
               <div className="flex items-center gap-3 text-rose-400">
                 <AlertTriangle size={28} />
-                <h2 className="text-2xl font-serif font-bold">
+                <h2 className="text-2xl font-titulo font-bold">
                   Exclusão Definitiva de Conta e Dados (LGPD)
                 </h2>
               </div>
@@ -362,7 +365,7 @@ export default function LegalPagesModal({
                 Conforme o Artigo 18 da LGPD, você pode solicitar a eliminação definitiva de todos os seus dados pessoais armazenados.
               </p>
 
-              <div className="p-4 bg-rose-950/30 border border-rose-500/30 rounded-2xl text-xs space-y-1 text-rose-200">
+              <div className="p-4 bg-rose-950/30 border border-rose-500/30 rounded-2xl text-base space-y-1 text-rose-200">
                 <p><strong>Esta ação é irreversível e resultará em:</strong></p>
                 <ul className="list-disc pl-4 space-y-1">
                   <li>Remoção completa do seu perfil, data de nascimento e signo.</li>
@@ -379,7 +382,7 @@ export default function LegalPagesModal({
                 </div>
               ) : (
                 <div className="space-y-3 pt-2">
-                  <label className="block text-xs font-bold text-white/70">
+                  <label className="block text-base font-bold text-white/70">
                     Para confirmar, digite exatamente <span className="text-rose-400">EXCLUIR</span> abaixo:
                   </label>
                   <input
@@ -391,7 +394,7 @@ export default function LegalPagesModal({
                   />
 
                   {deleteError && (
-                    <p className="text-rose-400 text-xs font-bold">{deleteError}</p>
+                    <p className="text-rose-400 text-base font-bold">{deleteError}</p>
                   )}
 
                   <button

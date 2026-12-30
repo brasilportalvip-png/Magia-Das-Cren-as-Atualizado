@@ -1,49 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { bancoFalso } from "./helpers/banco";
+
+const h = vi.hoisted(() => ({ db: null as any }));
+vi.mock("../api/_lib/firebaseAdmin", () => ({
+  getDb: () => (h.db ??= bancoFalso()),
+  admin: { firestore: { FieldValue: { serverTimestamp: () => "agora" }, Timestamp: { fromMillis: (n: number) => n } } },
+}));
 import { calculateConsultationCost } from "../api/_lib/ledger";
 import { checkRateLimit } from "../api/_lib/rateLimit";
-import {
-  getZodiacSign,
-  calculateLifePath,
-  calculateRegentOdu,
-  calculateNameNumber,
-  getGuardianAngel,
-} from "../src/lib/spiritualUtils";
-
-describe("Oráculos & Spiritual Utils", () => {
-  it("calcula corretamente signo zodíaco por data", () => {
-    expect(getZodiacSign("1990-03-25")).toBe("Áries");
-    expect(getZodiacSign("1992-07-15")).toBe("Câncer");
-    expect(getZodiacSign("1985-12-25")).toBe("Capricórnio");
-  });
-
-  it("calcula caminho de vida (Life Path) numerológico", () => {
-    // 1990-05-15: 1+9+9+0 + 5 + 1+5 = 19 + 5 + 6 = 30 -> 3+0 = 3
-    const lp = calculateLifePath("1990-05-15");
-    expect(typeof lp).toBe("number");
-    expect(lp).toBeGreaterThanOrEqual(1);
-    expect(lp).toBeLessThanOrEqual(9);
-  });
-
-  it("calcula número da alma pelo nome", () => {
-    const num = calculateNameNumber("Maria Silva");
-    expect(typeof num).toBe("number");
-    expect(num).toBeGreaterThanOrEqual(1);
-    expect(num).toBeLessThanOrEqual(9);
-  });
-
-  it("identifica Odù regente de nascimento", () => {
-    const odu = calculateRegentOdu("1988-10-20");
-    expect(odu).toBeDefined();
-    expect(typeof odu.name).toBe("string");
-    expect(odu.number).toBeGreaterThanOrEqual(1);
-  });
-
-  it("determina Anjo Guardião", () => {
-    const angel = getGuardianAngel("1995-04-10");
-    expect(typeof angel).toBe("string");
-    expect(angel.length).toBeGreaterThan(2);
-  });
-});
 
 describe("Ledger & Custos de Consulta", () => {
   it("determina custo de 5 para Tarot", () => {

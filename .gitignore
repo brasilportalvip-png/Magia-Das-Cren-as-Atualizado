@@ -7,3 +7,6 @@ coverage/
 bun.lock
 .env*
 !.env.example
+# O texto do livro nunca vai para o GitHub.
+/data/
+.vercel

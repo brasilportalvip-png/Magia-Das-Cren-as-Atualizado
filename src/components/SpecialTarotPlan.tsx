@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { auth } from '../lib/firebase';
 import { TAROT_PLAN, whatsappLink, formatWhatsapp, formatBRL, bookingMessage, type SpecialPlan } from '../../api/_lib/specialPlans';
 
-/** Abre o login do site (o App escuta este evento e mostra o AuthModal). */
+/** Abre o login do site (o App escuta este evento e leva para /entrar). */
 export const OPEN_LOGIN_EVENT = 'magia:abrir-login';
 function askLogin() {
   window.dispatchEvent(new CustomEvent(OPEN_LOGIN_EVENT));
@@ -51,7 +51,7 @@ function WhatsButton({ href, children, testId, variant = 'solid' }: { href: stri
       target="_blank"
       rel="noopener noreferrer"
       data-testid={testId}
-      className={`inline-flex w-full sm:w-auto items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl font-black uppercase tracking-widest text-xs sm:text-sm hover:brightness-110 active:scale-95 transition-all ${
+      className={`inline-flex w-full sm:w-auto items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl font-black uppercase tracking-wide text-base hover:brightness-110 active:scale-95 transition-all ${
         variant === 'solid' ? 'bg-[#25D366] text-[#073e1d] shadow-lg shadow-[#25D366]/25' : 'border-2 border-[#25D366] text-[#25D366]'
       }`}
     >
@@ -92,12 +92,12 @@ function BuyButton({ plan }: { plan: SpecialPlan }) {
         onClick={go}
         disabled={busy}
         data-testid="special-plan-buy"
-        className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-7 py-4 rounded-2xl border border-[#D4AF37]/40 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 text-black font-black uppercase tracking-widest text-sm hover:brightness-110 active:scale-95 transition-all disabled:opacity-60"
+        className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-7 py-4 rounded-2xl border border-[#D4AF37]/40 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 text-black font-black uppercase tracking-wide text-sm hover:brightness-110 active:scale-95 transition-all disabled:opacity-60"
       >
         {busy ? 'Abrindo Mercado Pago…' : `Contratar agora — R$ ${formatBRL(plan.price)}`}
       </button>
-      <p className="text-[11px] text-gray-400">Pagamento seguro pelo Mercado Pago, como nos Planos Prata e Ouro.</p>
-      {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
+      <p className="text-base text-zinc-200">Pagamento seguro pelo Mercado Pago, como nos Planos Prata e Ouro.</p>
+      {error && <p role="alert" className="text-base text-red-300">{error}</p>}
     </div>
   );
 }
@@ -111,11 +111,11 @@ export default function SpecialTarotPlan({ plan = TAROT_PLAN, variant = 'full' }
         <div className=" rounded-[2rem] border border-[#d4af37]/50 p-[1px] bg-gradient-to-br from-[#d4af37]/60 via-transparent to-[#d4af37]/30">
           <div className="grid md:grid-cols-[1fr_auto] items-center gap-6 bg-[#0b0b12] rounded-[2rem] p-6 md:p-9">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.25em] font-black text-[#D4AF37] mb-2">✨ {plan.badge} · {plan.subtitle}</p>
-              <h2 className="text-2xl md:text-3xl font-bold font-serif">{plan.title}</h2>
-              <p className="text-sm text-gray-300 mt-2">{plan.professional} · Tarot de Marselha (78 cartas) · 1 hora · vídeo no WhatsApp ou foto e áudio</p>
-              <p className="text-xs text-gray-400 mt-2">Compre, envie o comprovante no WhatsApp e seu jogo é feito em até {plan.deliveryDays} dias.</p>
-              <p className="mt-3"><span className="text-xs text-gray-400 uppercase font-bold tracking-wider">{plan.priceLabel} </span><span className="text-2xl font-black text-white">R$ {formatBRL(plan.price)}</span></p>
+              <p className="text-sm uppercase tracking-wide font-black text-[#D4AF37] mb-2">✨ {plan.badge} · {plan.subtitle}</p>
+              <h2 className="text-2xl md:text-3xl font-bold font-titulo">{plan.title}</h2>
+              <p className="text-lg text-zinc-100 mt-2">{plan.professional} · Tarot de Marselha (78 cartas) · 1 hora · vídeo no WhatsApp ou foto e áudio</p>
+              <p className="text-base text-zinc-200 mt-2">Compre, envie o comprovante no WhatsApp e seu jogo é feito em até {plan.deliveryDays} dias.</p>
+              <p className="mt-3"><span className="text-base text-zinc-200 uppercase font-bold tracking-wider">{plan.priceLabel} </span><span className="text-2xl font-black text-white">R$ {formatBRL(plan.price)}</span></p>
             </div>
             <div className="flex flex-col items-stretch sm:items-end gap-3">
               <BuyButton plan={plan} />
@@ -132,28 +132,28 @@ export default function SpecialTarotPlan({ plan = TAROT_PLAN, variant = 'full' }
       <div className="rounded-[2rem] border border-[#d4af37]/50 p-[1px] bg-gradient-to-br from-[#d4af37]/60 via-transparent to-[#d4af37]/30 shadow-2xl shadow-[#d4af37]/10">
         <div className="grid md:grid-cols-[1.1fr_1fr] gap-8 items-start bg-[#0b0b12] rounded-[2rem] p-7 md:p-10">
           <div>
-            <span className="inline-block bg-gradient-to-r from-[#b8892a] via-[#f5d67a] to-[#d4af37] text-black text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-lg whitespace-nowrap mb-4">
+            <span className="inline-block bg-gradient-to-r from-[#b8892a] via-[#f5d67a] to-[#d4af37] text-black text-sm font-black px-4 py-1.5 rounded-full uppercase tracking-wide shadow-lg whitespace-nowrap mb-4">
               ✨ Novo {plan.badge}
             </span>
-            <p className="text-[10px] uppercase font-black tracking-widest text-amber-400 mb-2">{plan.subtitle}</p>
-            <h2 className="text-2xl md:text-4xl font-bold font-serif leading-tight">{plan.title}</h2>
+            <p className="text-sm uppercase font-black tracking-wide text-amber-400 mb-2">{plan.subtitle}</p>
+            <h2 className="text-2xl md:text-4xl font-bold font-titulo leading-tight">{plan.title}</h2>
             <p className="text-lg text-[#D4AF37] font-bold mt-3">{plan.professional}</p>
             <ul className="space-y-3 mt-5 mb-6">
               {plan.details.map((d) => (
-                <li key={d} className="flex items-start gap-2.5 text-sm text-gray-200">
+                <li key={d} className="flex items-start gap-2.5 text-lg text-zinc-100">
                   <span className="text-[#D4AF37] mt-0.5">✦</span> {d}
                 </li>
               ))}
             </ul>
             <div className="mb-5">
-              <p className="text-[10px] uppercase font-black tracking-widest text-gray-500">{plan.priceLabel}</p>
-              <span className="text-sm font-bold text-gray-400">R$ </span>
+              <p className="text-sm uppercase font-black tracking-wide text-zinc-200">{plan.priceLabel}</p>
+              <span className="text-sm font-bold text-zinc-200">R$ </span>
               <span className="text-5xl font-black">{formatBRL(plan.price)}</span>
             </div>
             <BuyButton plan={plan} />
             <div className="mt-4 pt-4 border-t border-white/10">
               <WhatsButton href={alreadyPaid} testId="special-plan-whatsapp" variant="outline">Já paguei: enviar comprovante e agendar</WhatsButton>
-              <p className="text-xs text-gray-400 mt-2">WhatsApp {formatWhatsapp(plan.whatsapp)} · {plan.note}</p>
+              <p className="text-base text-zinc-200 mt-2">WhatsApp {formatWhatsapp(plan.whatsapp)} · {plan.note}</p>
             </div>
           </div>
           <div>
@@ -161,8 +161,8 @@ export default function SpecialTarotPlan({ plan = TAROT_PLAN, variant = 'full' }
             <ol className="mt-6 space-y-3" data-testid="special-plan-steps">
               {STEPS(plan).map((st) => (
                 <li key={st.n} className="flex gap-3 items-start bg-white/5 border border-white/10 rounded-2xl p-3.5">
-                  <span className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-r from-[#b8892a] via-[#f5d67a] to-[#d4af37] text-black grid place-items-center text-xs font-black">{st.n}</span>
-                  <span><strong className="block text-sm text-white">{st.t}</strong><span className="text-xs text-gray-400">{st.d}</span></span>
+                  <span className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-r from-[#b8892a] via-[#f5d67a] to-[#d4af37] text-black grid place-items-center text-base font-black">{st.n}</span>
+                  <span><strong className="block text-lg text-white">{st.t}</strong><span className="text-base text-zinc-200">{st.d}</span></span>
                 </li>
               ))}
             </ol>
@@ -227,55 +227,35 @@ export function SpecialOrderReturn({ plan = TAROT_PLAN }: { plan?: SpecialPlan }
     <div className="fixed inset-0 z-[130] grid place-items-center bg-black/85 p-4" role="dialog" aria-modal="true" data-testid="special-order-return">
       <div className="w-full max-w-md rounded-[2rem] border border-[#d4af37]/50 p-[1px] bg-gradient-to-br from-[#d4af37]/60 via-transparent to-[#d4af37]/30">
         <div className="bg-[#0b0b12] rounded-[2rem] p-6 sm:p-8 text-center">
-          <p className="text-[10px] uppercase tracking-[0.25em] font-black text-[#D4AF37] mb-2">✨ {plan.badge}</p>
-          {status === 'paid' && <h2 className="text-2xl font-bold font-serif">Pagamento aprovado! 🎉</h2>}
-          {status === 'pending' && <h2 className="text-2xl font-bold font-serif">Pagamento em confirmação</h2>}
-          {status === 'loading' && <h2 className="text-2xl font-bold font-serif">Conferindo o pagamento…</h2>}
-          {status === 'failed' && <h2 className="text-2xl font-bold font-serif">Pagamento não concluído</h2>}
+          <p className="text-sm uppercase tracking-wide font-black text-[#D4AF37] mb-2">✨ {plan.badge}</p>
+          {status === 'paid' && <h2 className="text-2xl font-bold font-titulo">Pagamento aprovado! 🎉</h2>}
+          {status === 'pending' && <h2 className="text-2xl font-bold font-titulo">Pagamento em confirmação</h2>}
+          {status === 'loading' && <h2 className="text-2xl font-bold font-titulo">Conferindo o pagamento…</h2>}
+          {status === 'failed' && <h2 className="text-2xl font-bold font-titulo">Pagamento não concluído</h2>}
 
           {status === 'failed' ? (
             <>
-              <p className="text-sm text-gray-300 mt-3">O Mercado Pago não aprovou o pagamento. Você pode tentar de novo com Pix ou outro cartão.</p>
+              <p className="text-lg text-zinc-100 mt-3">O Mercado Pago não aprovou o pagamento. Você pode tentar de novo com Pix ou outro cartão.</p>
               <div className="mt-6 flex flex-col gap-3 items-center"><BuyButton plan={plan} /></div>
             </>
           ) : (
             <>
-              <p className="text-sm text-gray-300 mt-3">
+              <p className="text-lg text-zinc-100 mt-3">
                 {status === 'pending' ? 'Se pagou com Pix, a confirmação pode levar alguns minutos. ' : ''}
                 Agora agende seu jogo enviando o comprovante no WhatsApp:
               </p>
-              <ol className="text-left text-sm text-gray-200 mt-4 space-y-2">
+              <ol className="text-left text-lg text-zinc-100 mt-4 space-y-2">
                 <li><strong className="text-[#D4AF37]">1.</strong> Tire um print do comprovante do Mercado Pago.</li>
                 <li><strong className="text-[#D4AF37]">2.</strong> Toque no botão abaixo: a mensagem já vai com o número do pagamento{paymentId ? ` (nº ${paymentId})` : ''} e do pedido.</li>
                 <li><strong className="text-[#D4AF37]">3.</strong> Anexe o print na conversa e envie.</li>
               </ol>
               <div className="mt-6"><WhatsButton href={href} testId="special-order-whatsapp">Enviar comprovante e agendar</WhatsButton></div>
-              <p className="text-xs text-gray-400 mt-4">Seu jogo é realizado em até <strong className="text-white">{plan.deliveryDays} dias</strong> após o envio do comprovante. WhatsApp {formatWhatsapp(plan.whatsapp)}.</p>
-              <p className="text-[10px] text-gray-500 mt-2 font-mono">Pedido {orderId}</p>
+              <p className="text-base text-zinc-200 mt-4">Seu jogo é realizado em até <strong className="text-white">{plan.deliveryDays} dias</strong> após o envio do comprovante. WhatsApp {formatWhatsapp(plan.whatsapp)}.</p>
+              <p className="text-sm text-zinc-200 mt-2 font-mono">Pedido {orderId}</p>
             </>
           )}
-          <button onClick={close} className="mt-5 text-xs text-gray-400 underline cursor-pointer">Fechar</button>
+          <button onClick={close} className="mt-5 text-base text-zinc-200 underline cursor-pointer">Fechar</button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** Janela do Plano Especial (aberta pelo botão "✨ Tarot" do topo). */
-export function SpecialPlanModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  if (!isOpen) return null;
-  return (
-    <div className="fixed inset-0 z-[120] bg-black/90 backdrop-blur-xl overflow-y-auto p-4 sm:p-8" role="dialog" aria-modal="true" data-testid="special-plan-modal" onClick={onClose}>
-      <div className="relative max-w-5xl mx-auto" onClick={(e) => e.stopPropagation()}>
-        <button
-          onClick={onClose}
-          aria-label="Fechar"
-          data-testid="special-plan-close"
-          className="absolute -top-1 right-1 sm:-top-3 sm:-right-3 z-10 w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xl font-bold"
-        >
-          ×
-        </button>
-        <SpecialTarotPlan />
       </div>
     </div>
   );

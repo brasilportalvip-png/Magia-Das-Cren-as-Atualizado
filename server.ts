@@ -11,6 +11,7 @@ import paymentSpecialHandler from "./api/payments/special";
 import accountDeleteHandler from "./api/account/delete";
 import accountDeleteHistoryHandler from "./api/account/delete-history";
 import healthHandler from "./api/health";
+import ragHandler from "./api/rag";
 
 dotenv.config();
 
@@ -38,7 +39,10 @@ app.use((_req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: "1mb" }));
+// O Cérebro recebe partes grandes do livro; o resto do site, não.
+const lerJson = express.json({ limit: "1mb" });
+const lerLivro = express.json({ limit: "4.5mb" });
+app.use((req, res, next) => (req.path === "/api/rag" ? lerLivro : lerJson)(req, res, next));
 
 // ======================================================
 // API ROUTES (SHARED WITH VERCEL SERVERLESS)
@@ -57,6 +61,7 @@ app.all("/api/payments/status/:paymentId", (req, res) => {
 });
 app.all("/api/account/delete", accountDeleteHandler);
 app.all("/api/account/delete-history", accountDeleteHistoryHandler);
+app.all("/api/rag", ragHandler);
 app.all("/api/health", healthHandler);
 
 // ======================================================

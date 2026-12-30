@@ -19,7 +19,7 @@ export default defineConfig(() => {
             if (id.includes('node_modules/firebase/')) {
               return 'vendor-firebase';
             }
-            if (id.includes('node_modules/lucide-react/') || id.includes('node_modules/framer-motion/') || id.includes('node_modules/motion/')) {
+            if (id.includes('node_modules/lucide-react/')) {
               return 'vendor-ui';
             }
           },

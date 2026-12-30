@@ -1,5 +1,7 @@
+import crypto from "crypto";
 import { verifyAuthToken, getDb, admin } from "../_lib/firebaseAdmin.js";
 import { getClientIp, checkRateLimit } from "../_lib/rateLimit.js";
+import { lerCadastro } from "../../serverlib/cadastro.js";
 
 export default async function handler(req: any, res: any) {
   const requestId = crypto.randomUUID();
@@ -41,6 +43,12 @@ export default async function handler(req: any, res: any) {
 
     const { deviceId, browser, sessionSign } = req.body || {};
     const fraudReasons: string[] = [];
+
+    // O cadastro é conferido e gravado aqui: o navegador não escreve créditos nem plano.
+    const cadastro = lerCadastro(req.body);
+    if ("erro" in cadastro) {
+      return res.status(400).json({ success: false, code: "INVALID_PROFILE", error: cadastro.erro, requestId });
+    }
 
     const db = getDb();
 
@@ -85,30 +93,37 @@ export default async function handler(req: any, res: any) {
 
     // Backend is the sole authority: initialize credits and plan directly in Firestore
     const userRef = db.collection("users").doc(uid);
-    const existingDoc = await userRef.get();
-
-    // Only grant promotional credits once upon initial registration
-    if (!existingDoc.exists || existingDoc.data()?.creditsGranted === undefined) {
-      await userRef.set(
+    const { existed, creditsGranted } = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(userRef);
+      const antes = snap.exists ? snap.data() || {} : {};
+      // Os créditos de boas-vindas entram uma vez só. Conta que já tem saldo nunca é zerada nem recebe de novo.
+      const primeira = antes.creditsGranted === undefined && antes.credits === undefined;
+      tx.set(
+        userRef,
         {
           uid,
-          credits: initialCredits,
-          plan: "free",
-          creditsGranted: initialCredits,
-          promotionalCreditsBlocked,
-          fraudReasons,
-          freeQueriesUsed: 0,
-          freeRefillsCount: 0,
-          deviceId: typeof deviceId === "string" ? deviceId.slice(0, 128) : "dev_not_tracked",
-          ip,
+          ...cadastro.dados,
+          email: antes.email || email,
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdAt: existingDoc.exists
-            ? existingDoc.data()?.createdAt
-            : admin.firestore.FieldValue.serverTimestamp(),
+          ...(primeira
+            ? {
+                credits: initialCredits,
+                plan: antes.plan || "free",
+                creditsGranted: initialCredits,
+                promotionalCreditsBlocked,
+                fraudReasons,
+                freeQueriesUsed: 0,
+                freeRefillsCount: 0,
+                deviceId: typeof deviceId === "string" ? deviceId.slice(0, 128) : "dev_not_tracked",
+                ip,
+                createdAt: antes.createdAt || admin.firestore.FieldValue.serverTimestamp(),
+              }
+            : {}),
         },
         { merge: true }
       );
-    }
+      return { existed: snap.exists, creditsGranted: primeira ? initialCredits : 0 };
+    });
 
     // Save security log with TTL retention (90 days)
     const expiresAt = new Date();
@@ -116,14 +131,14 @@ export default async function handler(req: any, res: any) {
 
     try {
       await db.collection("security_logs").add({
-        type: "register_check",
+        type: existed ? "profile_update" : "register_check",
         uid,
         email,
         ip,
         deviceId: typeof deviceId === "string" ? deviceId.slice(0, 128) : "dev_not_tracked",
         browser: typeof browser === "string" ? browser.slice(0, 256) : "unknown",
         sessionSign: typeof sessionSign === "string" ? sessionSign.slice(0, 256) : "unknown",
-        creditsGranted: initialCredits,
+        creditsGranted,
         promotionalCreditsBlocked,
         fraudReasons,
         expiresAt,
@@ -136,10 +151,11 @@ export default async function handler(req: any, res: any) {
     // Data minimization (LGPD): DO NOT expose internal IP in public response
     return res.status(200).json({
       success: true,
+      initialCredits: creditsGranted,
       promotionEligible: !promotionalCreditsBlocked,
       message: promotionalCreditsBlocked
         ? "Registro concluído. Limite promocional de dispositivo atingido."
-        : "Registro concluído com sucesso. Energias vitais iniciais liberadas.",
+        : "Registro concluído com sucesso. Créditos de boas-vindas liberados.",
       requestId,
     });
   } catch (error: any) {
