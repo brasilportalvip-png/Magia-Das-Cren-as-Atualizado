@@ -13,6 +13,8 @@ export interface DebitResult {
   transactionId?: string;
   balanceBefore?: number;
   balanceAfter?: number;
+  /** A mesma chave já tinha sido cobrada antes: outra consulta igual está em andamento. */
+  repeated?: boolean;
   error?: string;
 }
 
@@ -41,6 +43,7 @@ export async function debitCredits(params: {
         const data = existingLog.data();
         return {
           success: true,
+          repeated: true,
           transactionId: idempotencyKey,
           balanceBefore: data?.balanceBefore,
           balanceAfter: data?.balanceAfter,
