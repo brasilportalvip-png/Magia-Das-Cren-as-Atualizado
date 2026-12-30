@@ -12,6 +12,9 @@ const rotulo = 'block text-base font-bold text-ouro-claro';
 export const Entrar: React.FC = () => {
   const { user, sessao, ficha, faltaCadastro, pronto, login, register, salvarCadastro, resetPassword, logout } = useApp();
   const navigate = useNavigate();
+  const estado = useLocation().state as { nascimento?: string; voltar?: string } | null;
+  /** Quem veio de uma tela fechada volta para ela depois de entrar. */
+  const [destino] = useState(() => (['/admin', '/perfil', '/planos'].includes(estado?.voltar || '') ? estado!.voltar! : '/chat'));
   const [busca] = useSearchParams();
   const aba = busca.get('tab');
   const corrigindo = aba === 'dados';
@@ -20,7 +23,7 @@ export const Entrar: React.FC = () => {
   const [senha, setSenha] = useState('');
   const [ver, setVer] = useState(false);
   const [nome, setNome] = useState('');
-  const [nascimento, setNascimento] = useState<string>((useLocation().state as { nascimento?: string } | null)?.nascimento || '');
+  const [nascimento, setNascimento] = useState<string>(estado?.nascimento || '');
   const [hora, setHora] = useState('');
   const [erro, setErro] = useState('');
   const [certo, setCerto] = useState('');
@@ -28,7 +31,7 @@ export const Entrar: React.FC = () => {
 
   useEffect(() => { setModo(aba === 'register' ? 'criar' : 'entrar'); setErro(''); setCerto(''); }, [aba]);
   // Conta completa vai direto para a conversa; quem veio corrigir os dados fica.
-  useEffect(() => { if (user && !corrigindo && !indo) navigate('/chat', { replace: true }); }, [user, corrigindo, indo, navigate]);
+  useEffect(() => { if (user && !corrigindo && !indo) navigate(destino, { replace: true }); }, [user, corrigindo, indo, navigate, destino]);
   // A ficha chega do banco: preenche o que a pessoa ainda não escreveu.
   useEffect(() => {
     if (!ficha) return;
@@ -51,8 +54,8 @@ export const Entrar: React.FC = () => {
     setIndo(true);
     try {
       if (tela === 'entrar') await login(email, senha);
-      if (tela === 'criar') { await register(email, senha, cadastro); navigate('/chat', { replace: true }); }
-      if (tela === 'cadastro') { await salvarCadastro(cadastro); navigate(corrigindo ? '/perfil' : '/chat', { replace: true }); }
+      if (tela === 'criar') { await register(email, senha, cadastro); navigate(destino, { replace: true }); }
+      if (tela === 'cadastro') { await salvarCadastro(cadastro); navigate(corrigindo ? '/perfil' : destino, { replace: true }); }
       if (tela === 'senha') { await resetPassword(email); setCerto('Enviamos o link para o seu e-mail. Olhe também a caixa de spam.'); }
     } catch (err) {
       setErro(erroDeAcesso(err));

@@ -24,8 +24,10 @@ const Chegando = () => <div className="grid min-h-[60vh] place-items-center font
 
 const Privada: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, pronto } = useApp();
+  const { pathname } = useLocation();
   if (!pronto) return <Chegando />;
-  return user ? <>{children}</> : <Navigate to="/entrar" replace />;
+  // Depois do login, volta para a tela que a pessoa pediu.
+  return user ? <>{children}</> : <Navigate to="/entrar" replace state={{ voltar: pathname }} />;
 };
 
 /** Textos legais nos endereços que o Google e a Play Store já conhecem. */

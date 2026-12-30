@@ -44,7 +44,7 @@ export const Entrance: React.FC = () => {
         <div className="mt-6 space-y-4 rounded-3xl bg-noite/90 p-5 text-base leading-relaxed text-zinc-100">
           <p id="subtitle" className="text-lg">Pergunte ao Cigano Pablo sobre amor, dinheiro, trabalho, família, proteção e caminhos. Peça o tarot, os búzios, o Ifá, a numerologia ou o seu mapa.</p>
           <p className="flex gap-3"><BookOpen className="mt-0.5 h-6 w-6 shrink-0 text-ouro" /><span><strong className="text-white">Um livro como cabeça.</strong> O que ele ensina vem das 3.985 páginas do livro da casa.</span></p>
-          <p className="flex gap-3"><Shield className="mt-0.5 h-6 w-6 shrink-0 text-ouro" /><span><strong className="text-white">Só entre vocês.</strong> A sua conversa fica guardada na sua conta, e você apaga quando quiser.</span></p>
+          <p className="flex gap-3"><Shield className="mt-0.5 h-6 w-6 shrink-0 text-ouro" /><span><strong className="text-white">Guardado na sua conta.</strong> Você relê as conversas quando quiser, e apaga quando quiser.</span></p>
           <p className="font-bold text-ouro">Ganhe 7 créditos no cadastro. Cada pergunta ou consulta usa 5 créditos.</p>
           <p id="disclaimer" className="border-t border-vinho-2 pt-4 text-zinc-300">Este ambiente respeita todas as crenças e oferece orientação espiritual e oracular. Não substitui ajuda médica, psicológica, jurídica ou financeira.</p>
         </div>
