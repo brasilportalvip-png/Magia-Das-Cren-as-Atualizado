@@ -10,6 +10,7 @@ import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, ebosDoOdu, orixaCitado, PEDE_E
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
+import { perguntaSobreSuicidio } from './services/careService.js';
 
 export interface Peca { titulo: string; nomes: string[] }
 
@@ -87,6 +88,12 @@ export function pediuJogo(mensagem: string): boolean {
 const QUANDO = '(hoje|oje|hj|amanha|dia|semana|mes|ano|futuro|fim de semana)';
 const PEDE_PREVISAO = new RegExp(`\\b(como (vai|vais|ira) ?ser|o que (posso|devo|eu posso)? ?esperar|o que (me )?(vem|aguarda|espera|reserva)|previs(ao|oes)|vaiser)\\b.*\\b${QUANDO}\\b|\\b${QUANDO}\\b.*\\b(o que (posso )?esperar|como (vai|ira) ser)\\b`);
 /** "Como vai ser meu dia?" pede que ele olhe: as cartas saem de verdade, em vez de conselho solto. */
+const REGRA_DE_QUEM_PARTIU = `ASSUNTO DESTA PERGUNTA: quem tirou a própria vida.
+- Ensine o que o livro traz, inteiro: o sofrimento do espírito, a misericórdia, a reparação, a prece, e também o que o livro diz às famílias.
+- Não diga como a pessoa morreu nem o meio usado. O livro também não conta, de propósito.
+- Não apresente essa morte como alívio, saída nem coragem. O livro ensina o contrário.
+- Não julgue quem partiu nem culpe a família. Se a pessoa perdeu alguém, comece por acolher.
+- Não ofereça jogo, agrado, livro nem recarga nesta resposta.`;
 const PEDE_CONSELHO = /^((oi|cigano|pablo|me|da|de|quero|queria|preciso|um|uma|outro|outra|mais|1|so|bom|boa|hoje|para|pra|mim|o|a|seu|sua) )*(conselho|dica|recado|mensagem|orientacao)s?( (cigano pablo|pablo|cigano|para mim|pra mim|para hoje|pra hoje|de hoje|por favor))*$/;
 export const pediuPrevisao = (mensagem: string) => { const t = plano(mensagem); return PEDE_PREVISAO.test(t) || PEDE_CONSELHO.test(t); };
 
@@ -133,6 +140,14 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
   const previsao = !pediuJogo(mensagem) && pediuPrevisao(mensagem);
   if (previsao) mensagem = `Tire as cartas do tarot para mim: ${mensagem}`;
   if (!previsao && !pediuJogo(mensagem)) {
+    if (perguntaSobreSuicidio(mensagem)) return {
+      pecas: [], ensina: true, regra: `${SEM_JOGO} ${REGRA_DE_QUEM_PARTIU}`,
+      perguntas: [
+        { query: 'os suicidas', titulo: 'os suicidas', suicidio: true, take: 8 },
+        { query: 'Por um suicida prece instrução misericórdia', names: ['Por um suicida'], suicidio: true, take: 2 },
+        { query: mensagem, suicidio: true, take: 4 },
+      ],
+    };
     const certos = [...doCigano(mensagem, temaDe(mensagem)), ...citadosNoLivro(mensagem, orixaCitado(mensagem))];
     const f = plano(mensagem);
     const tema = temaDe(mensagem);

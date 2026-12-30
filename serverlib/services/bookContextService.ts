@@ -27,6 +27,8 @@ export interface BookQuestion {
   titulo?: string;
   /** A pergunta inteira: se um título está escrito nela ("o que são os dragões?"), é esse o capítulo. */
   frase?: string;
+  /** A pergunta é sobre quem tirou a própria vida: só nela esses relatos do livro são abertos. */
+  suicidio?: boolean;
   /** Cartas do tarô da casa, pelo nome: lê a tradução de cada uma no capítulo das 78 cartas. */
   casa?: string[];
   /** Palavras de um sonho: procura cada uma nos dicionários de sonhos do livro. */
@@ -419,7 +421,7 @@ async function titlePassages(q: BookQuestion): Promise<Passage[]> {
   let melhor: { nota: number; bookId: string; titulo: string; index: number } | undefined;
   let escrito: typeof melhor;
   for (const t of await titulosDosLivros()) {
-    if (/suicid/i.test(t.titulo)) continue;
+    if (!q.suicidio && /suicid/i.test(t.titulo)) continue;
     const tamanho = tituloNaFrase(t.titulo, frase);
     if (tamanho > (escrito?.nota || 0)) escrito = { nota: tamanho, ...t };
     // "5. Preceitos e proibições" existe em cada odù: sozinho não diz de qual.
@@ -528,7 +530,7 @@ export async function getBookContext(questions: BookQuestion[], correlationId?: 
           if (q.sonho) return dreamPassages(q);
           const { hits: achados } = await search(q.query, q.wholeChapter || q.wholeSection ? 60 : 20);
           // Os relatos de quem tirou a própria vida não servem de conselho para outra pergunta.
-          const hits = achados.filter((h) => !/suicid/i.test(h.chapter));
+          const hits = q.suicidio ? achados : achados.filter((h) => !/suicid/i.test(h.chapter));
           if (q.wholeSection) return sectionPassages(hits, q);
           if (q.line) return pickPassages(await wholeEntries(hits, q.line), q);
           if (!q.wholeChapter) return pickPassages(q.onlyOdus ? hits.filter((h) => !isOtherOdu(h, q.onlyOdus!)) : hits, q);

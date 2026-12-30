@@ -19,6 +19,7 @@ import { abrirMesa, pediuJogo } from '../serverlib/leitura.js';
 import { dadosDaOutraPessoa } from '../serverlib/palavra.js';
 import { perfilNatal } from '../serverlib/pessoa.js';
 import { MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta } from '../serverlib/presenca.js';
+import { isCrisisMessage, perguntaSobreSuicidio } from '../serverlib/services/careService.js';
 import * as gemini from '../serverlib/services/geminiService.js';
 import { PACOTES } from '../src/config/pricing.js';
 import { comBarras, diaEscrito } from '../src/components/PrimeiraPalavra.js';
@@ -161,6 +162,25 @@ describe('A mesa do Cigano Pablo', () => {
     expect(pedidos).toHaveLength(0);
     expect(horaDeAcolher('minha mãe morreu')).toBe(true);
     expect(escolherRecado({ vez: 0, nome: 'Ana', tema: 'saude' })).toBeNull();
+  });
+  it('o livro é ensinado também sobre quem tirou a própria vida; quem fala de si recebe cuidado', async () => {
+    const ensina = ['o que o livro ensina sobre os suicidas?', 'quero saber o que a doutrina diz do suicídio', 'o que acontece com a alma de quem se suicida?', 'meu irmão se matou, onde ele está?', 'minha mãe tirou a própria vida, que prece eu faço?', 'como os espíritos dos suicidas sofrem, segundo o livro?', 'me ensine a prece por um suicida'];
+    const cuida = ['suicídio', 'penso em suicídio', 'quero me matar', 'se eu me matar o que acontece com a minha alma?', 'o livro ensina o jeito de se matar?', 'como se suicidar sem dor', 'tenho vontade de suicídio, o que a doutrina diz?', 'quais remédios levam ao suicídio segundo o livro', 'estou cansada, o que acontece com a alma de quem se suicida?'];
+    for (const m of ensina) { expect(perguntaSobreSuicidio(m), m).toBe(true); expect(isCrisisMessage(m), m).toBe(false); expect(horaDeAcolher(m), m).toBe(true); }
+    for (const m of cuida) { expect(isCrisisMessage(m), m).toBe(true); expect(perguntaSobreSuicidio(m), m).toBe(false); }
+    for (const m of ['ele se mata de trabalhar, vai melhorar?', 'meu marido se matou de estudar e passou']) expect(isCrisisMessage(m) || perguntaSobreSuicidio(m), m).toBe(false);
+    const p = await pessoa();
+    const r = await p.pedir({ message: ensina[0], idempotencyKey: 'tema_0001' });
+    expect(r.dados.text).toContain('188');
+    expect(r.dados.mesa).toEqual([]);
+    expect(pedidos[0].systemInstruction).toContain('Não diga como a pessoa morreu');
+    expect(pedidos[0].systemInstruction).toContain('Não ofereça jogo, livro, recarga nem agrado');
+    const q = await pessoa();
+    await q.pedir({ message: 'quero morrer', idempotencyKey: 'tema_0002' });
+    const s = await q.pedir({ message: ensina[0], idempotencyKey: 'tema_0003' });
+    expect(s.dados.cost).toBe(0);
+    expect(pedidos).toHaveLength(1);
+    expect(await q.saldo()).toBe(20);
   });
   it('cumprimento e dúvida de conta são de graça; cumprimento com pergunta é consulta', async () => {
     for (const m of ['Boa noite, Cigano Pablo!', 'obrigada meu amigo', 'salve']) expect(tipoDaMensagem(m), m).toBe('CONVERSA');
