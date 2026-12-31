@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Coins, Gift, HelpCircle, Send, User } from 'lucide-react';
+import { Coins, Gift, HelpCircle, Send, Trash2, User } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { CaminhosDaConversa } from '../components/CaminhosDaConversa';
+import { ExcluirConversas } from '../components/ExcluirConversas';
 import { EsperaDele, prepararEspera } from '../components/EsperaDele';
 import { TextoDele } from '../components/TextoDele';
 import { ORACLE_QUESTION_COST } from '../config/pricing';
+import { chaveDaConversa } from '../data/falas';
 import { saudacaoDele, ultimaPergunta, type Fala } from '../data/caminhos';
 
 const novaChave = () => (typeof crypto?.randomUUID === 'function' ? crypto.randomUUID() : `c_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`);
@@ -38,13 +40,15 @@ const agrupar = (mesa: string[]) => {
 };
 
 export const Chat: React.FC = () => {
-  const { user, falas, falasProntas, juntarFalas, natal, apiFetch, setUserCredits, visita, contarResposta, abrirAgrado, abrirSuporte, rascunho, setRascunho } = useApp();
+  const { user, falas, falasProntas, juntarFalas, excluirConversas, natal, apiFetch, setUserCredits, visita, contarResposta, abrirAgrado, abrirSuporte, rascunho, setRascunho } = useApp();
   const navigate = useNavigate();
   const uid = user!.uid;
   const [saudacao, setSaudacao] = useState<Fala | null>(null);
   const [esperando, setEsperando] = useState<string | null>(null);
   const [pendente, setPendente] = useState<Pendente | null>(() => lerPendente(uid));
   const [aviso, setAviso] = useState('');
+  /** Janela de excluir: vazia escolhe entre novas, antigas e todas; com chave, é uma conversa só. */
+  const [excluir, setExcluir] = useState<{ uma?: string } | null>(null);
   const conversa = useRef<HTMLDivElement>(null);
   const ultima = useRef<HTMLDivElement>(null);
   const ocupado = useRef(false);
@@ -155,7 +159,12 @@ export const Chat: React.FC = () => {
                   </div>
                 )}
                 {f.de === 'ele' ? <TextoDele texto={f.texto} chegando={f.id === visita.ultima} /> : <p className="whitespace-pre-line">{f.texto}</p>}
-                {f.id !== 'saudacao' && <p className="mt-2 text-right text-sm text-zinc-300">{new Date(f.quando).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>}
+                {f.id !== 'saudacao' && (
+                  <div className="-mb-2 mt-1 flex items-center justify-end gap-2 text-sm text-zinc-300">
+                    <span>{new Date(f.quando).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+                    {!esperando && !pendente && (f.de === 'ele' || !falas.some((r) => r.id === chaveDaConversa(f))) && <button type="button" onClick={() => setExcluir({ uma: chaveDaConversa(f) })} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-base font-bold text-white underline decoration-white/40 underline-offset-4 hover:bg-black/40 cursor-pointer"><Trash2 className="h-4 w-4" /> Excluir</button>}
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -184,9 +193,20 @@ export const Chat: React.FC = () => {
             />
             <button type="submit" aria-label="Enviar pergunta" disabled={Boolean(esperando || pendente) || !rascunho.trim()} className="grid w-16 shrink-0 place-items-center rounded-xl bg-carmim text-white hover:brightness-110 disabled:opacity-40 cursor-pointer"><Send className="h-6 w-6" /></button>
           </form>
-          <p className="mt-1.5 px-1 text-sm text-ouro">Cada consulta usa 5 créditos</p>
+          <div className="mt-1 flex min-h-[44px] items-center justify-between gap-3 px-1">
+            <p className="min-w-0 text-sm leading-tight text-ouro">Cada consulta usa 5 créditos</p>
+            {falas.length > 0 && <button type="button" onClick={() => setExcluir({})} disabled={Boolean(esperando || pendente)} className="inline-flex shrink-0 min-h-[44px] items-center gap-1.5 text-base font-bold text-white underline decoration-white/40 underline-offset-4 hover:text-ouro disabled:opacity-50 cursor-pointer"><Trash2 className="h-4 w-4" /> Excluir conversas</button>}
+          </div>
         </div>
       </div>
+      {excluir && (
+        <ExcluirConversas conversas={falas.map((f) => ({ chave: chaveDaConversa(f), quando: f.quando }))} uma={excluir.uma} onFechar={() => setExcluir(null)}
+          onExcluir={async (chaves) => {
+            await excluirConversas(chaves);
+            const ficam = falas.filter((f) => !chaves.includes(chaveDaConversa(f)));
+            setSaudacao((s) => s && { ...s, texto: saudacaoDele({ nome: user?.fullName, natal }, ficam) });
+          }} />
+      )}
     </section>
   );
 };
