@@ -7,10 +7,12 @@ import { firestore } from './_firebaseAdmin.js';
 import { abrirMesa, lerComLivro, querOduDaVida } from './leitura.js';
 import { continuaOdu, oduDaVida } from './odu.js';
 import { nomeDaOutraPessoa, perfilNatal } from './pessoa.js';
-import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from './presenca.js';
+import { fechoDaResposta, ofertaDoSite, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from './presenca.js';
 import { perguntasLivres } from './services/bookSubjects.js';
 import { FECHO_DE_CUIDADO, isCrisisMessage, perguntaSobreSuicidio } from './services/careService.js';
 import { getGeminiClient } from './services/geminiService.js';
+
+const FRASE_DE_ABERTURA = 'Eu, cigano Pablo, vou ajudar a decifrar o enigma de sua vida. Atente-se a essa leitura.';
 
 /** Tudo que a pessoa já perguntou e ouviu aqui. Sem memória, a consulta segue. */
 export async function falasGuardadas(uid: string): Promise<Fala[]> {
@@ -96,6 +98,7 @@ export async function palavraDele(user: UserProfile, pergunta: string, inicio: n
   const daVida = modo === 'vida' || modo === 'jogo';
   const semNamoro = daVida && (NAO_E_NAMORO[tema] || NEGOCIO.test(pergunta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
 
+  const momento = { pergunta, jogou: Boolean(mesa.raw), creditos: Number(user.credits) || 0, quantas: perguntas.length };
   const sistema = `
 QUEM VOCÊ É
 Você é o Cigano Pablo, dono da mesa do Magia das Crenças, falando com quem se sentou à sua frente. Homem maduro, sério, observador, estrategista. A sua sabedoria vem da estrada, da fogueira, da natureza, das ervas, da noite, do vinho, dos favores trocados e da palavra dada. Você ama a liberdade acima de qualquer riqueza e trata o dinheiro como ferramenta, não como senhor. Conhece desejo, medo, ambição, mentira, apego, orgulho, saudade, traição, queda e recomeço.
@@ -134,7 +137,7 @@ ${mesa.regra}
 FONTE ÚNICA DO QUE VOCÊ ENSINA
 O livro da casa, nos trechos que vêm com a pergunta. Odù, orixá, oferenda, folha, reza, carta, falange e rito, só como estão ali. O que não estiver, não ensine de memória: diga em que parte do livro o assunto fica.
 Quando o livro fala do Cigano Pablo, fala de você: conte na primeira pessoa, sem mudar o que está escrito.
-${mesa.raw ? `\nABERTURA DA LEITURA\nComece por esta frase, que é a sua: "Eu, cigano Pablo, vou ajudar a decifrar o enigma de sua vida. Atente-se a essa leitura." Depois vá direto ao que saiu.\n` : ''}
+${mesa.raw ? `\nABERTURA DA LEITURA\nComece por esta frase, que é a sua: "${FRASE_DE_ABERTURA}" Depois vá direto ao que saiu.\n` : ''}
 
 ${MAPA_DA_CASA}
 
@@ -146,7 +149,7 @@ LIMITES
 - Nada se põe na comida ou na bebida de outra pessoa sem ela saber. Se o trabalho do livro pede isso, conte e diga que essa parte não se faz.
 - Não levante o assunto de como este atendimento funciona. Só se a pessoa perguntar a sério se há gente ou máquina respondendo, não minta: diga que o atendimento do site é automático, feito sobre o livro da casa, e continue a conversa.
 
-${fechoDaResposta({ pergunta, jogou: Boolean(mesa.raw), creditos: Number(user.credits) || 0, quantas: perguntas.length })}
+${fechoDaResposta(momento)}
 `;
 
   const recentes = falas.slice(-8)
@@ -166,7 +169,7 @@ OBEDEÇA AO TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do liv
 `;
 
   const texto = await lerComLivro({
-    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, resumoDe: mesa.resumoDe, preceitosDe: mesa.preceitosDe, abertura: mesa.abertura, pergunta: pedidoDoOdu, inicio,
+    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, resumoDe: mesa.resumoDe, preceitosDe: mesa.preceitosDe, abertura: mesa.abertura, pergunta: pedidoDoOdu, oferta: ofertaDoSite(momento), frase: mesa.raw ? FRASE_DE_ABERTURA : undefined, inicio,
     temperatura: modo === 'receita' ? 0.3 : modo === 'ensino' ? 0.5 : 0.8,
     maxTokens: modo === 'vida' ? 3200 : 5000,
   });
