@@ -67,6 +67,25 @@ beforeEach(() => {
 });
 
 describe('A mesa do Cigano Pablo', () => {
+  it('"qual meu odù verdadeiro" joga as oito mãos, cobra 5 créditos e repete o mesmo odù depois', async () => {
+    const p = await pessoa();
+    const a = await p.pedir({ message: 'qual meu odu verdadeiro e qual ebo fazer', idempotencyKey: 'chave_vida_1' });
+    const b = await p.pedir({ message: 'qual é o meu odù de nascimento?', idempotencyKey: 'chave_vida_2' });
+    expect([a.status, b.status], JSON.stringify(a.dados)).toEqual([200, 200]);
+    expect(await p.saldo()).toBe(10);
+    const nomes = pedidos.map((x) => /O ỌMỌ ODÙ DELA É (.+?)\. Não/.exec(x.systemInstruction)?.[1]);
+    expect(nomes[0]).toBeTruthy();
+    expect(new Set(nomes).size).toBe(1);
+    expect(a.dados.mesa).toEqual([`Odù ${nomes[0]}`]);
+    expect(pedidos.at(-1).systemInstruction).toContain('está guardado na conta dela');
+  });
+  it('o opelê avisa que não é o odù da vida e não passa preceito dos outros', async () => {
+    const p = await pessoa();
+    await p.pedir({ message: 'consulte o Ifá para mim', idempotencyKey: 'chave_opele' });
+    expect(pedidos[0].systemInstruction).toContain('não é o odù de nascimento da pessoa');
+    expect(pedidos[0].systemInstruction).toContain('não crie cor, folha, hora');
+  });
+
   it('todo jogo oferecido acontece de verdade, custa 5 créditos e mostra tudo que saiu', async () => {
     expect(JOGOS).toHaveLength(14);
     for (const j of JOGOS) {

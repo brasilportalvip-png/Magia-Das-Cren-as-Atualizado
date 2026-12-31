@@ -6,4 +6,5 @@ export const firestore: any = {
   collection: (nome: string) => getDb().collection(nome),
   getAll: (...refs: any[]) => (getDb() as any).getAll(...refs),
   batch: () => getDb().batch(),
+  runTransaction: (fn: any) => (getDb() as any).runTransaction(fn),
 };
