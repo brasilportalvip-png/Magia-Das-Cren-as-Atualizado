@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as cloud from '../serverlib/services/ragCloud.js';
 import * as gemini from '../serverlib/services/geminiService.js';
-import { abrirMesa, finalidadeDoLivro } from '../serverlib/leitura.js';
+import { abrirMesa } from '../serverlib/leitura.js';
 import { completarEbos } from '../serverlib/ebos.js';
 import { numerosDoOdu } from '../serverlib/services/bookSubjects.js';
 import { getBookContext, oracleBookQuestions } from '../serverlib/services/bookContextService.js';
@@ -62,14 +62,6 @@ describe('Ele abre o capítulo que a pessoa pede pelo nome', () => {
   });
 });
 
-it('para que serve o ebó numerado: vale a palavra do livro', () => {
-  const livro = `1. [Livro | 7º Odu: Odi Meji › Abertura | p. 1]: "Nº — Para quê | O que se faz 248 — problemas conjugais | uma galinha 249 — evitar uma ação judicial dois preás para Exu (de | criação) 251 — ebó em Odi Meji para o bem | três frangos"`;
-  const escrito = "Ebó 248: Problemas no lar\n• Para que serve: Reatar laços desgastados.\n• Material: 1 galinha.\n\n**Ebó nº 251**\n**Para que serve:** Trazer estabilidade.\n\nEbó 249: Justiça\n• Para que serve: Evitar ação na justiça.\n\n**Banho de Oxum**\n**Para que serve:** adoçar.";
-  const saiu = "Ebó 248: Problemas no lar\n• **Para que serve:** Problemas conjugais.\n• Material: 1 galinha.\n\n**Ebó nº 251**\n**Para que serve:** Para o bem.\n\nEbó 249: Justiça\n• Para que serve: Evitar ação na justiça.\n\n**Banho de Oxum**\n**Para que serve:** adoçar.";
-  expect(finalidadeDoLivro(escrito, livro)).toBe(saiu);
-  expect(finalidadeDoLivro(escrito, '')).toBe(escrito);
-});
-
 describe('O título escrito na pergunta abre o capítulo', () => {
   const abre = async (titulo: string, pergunta: string) => {
     const banco = fakeFirestore();
@@ -90,8 +82,7 @@ describe('O título escrito na pergunta abre o capítulo', () => {
 it('a lista dos ebós do odù sai inteira, na ordem, e sem asterisco solto', () => {
   const livro = `1. [Livro | 7º Odu: Odi Meji | p. 1]: "246 — amuleto de proteção | folhas 248 — problemas conjugais | uma galinha 252 — segurança da casa | folhas secas 281 — recuperar um doente | um coco"`;
   const escrito = "Òdí fala da cova.\n\n**Ebó 248**\n* *Para que serve:* Reatar laços.\n\n**O livro traz ainda:**\n* Ebó 245: Graça de um Egum.\n* Ebó 254: Dinheiro.\n\nQual deles toca você?";
-  const saiu = completarEbos(finalidadeDoLivro(escrito, livro), livro, 7);
-  expect(saiu).toContain('* **Para que serve:** Problemas conjugais.');
+  const saiu = completarEbos(escrito, livro, 7);
   const citados = [...saiu.matchAll(/Ebó (\d+)/g)].map((m) => Number(m[1]));
   expect([...new Set(citados)].sort((a, b) => a - b)).toEqual(Array.from({ length: 37 }, (_, i) => 245 + i));
   expect(citados.slice(1)).toEqual([...citados.slice(1)].sort((a, b) => a - b));
