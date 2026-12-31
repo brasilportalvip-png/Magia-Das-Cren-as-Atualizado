@@ -163,7 +163,7 @@ OBEDEÇA AO TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do liv
 `;
 
   const texto = await lerComLivro({
-    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, inicio,
+    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, inicio,
     temperatura: modo === 'receita' ? 0.3 : modo === 'ensino' ? 0.5 : 0.8,
     maxTokens: modo === 'vida' ? 3200 : 5000,
   });
