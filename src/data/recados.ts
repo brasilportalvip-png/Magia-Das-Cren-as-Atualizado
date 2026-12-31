@@ -85,7 +85,7 @@ export function proximoRecado(vez: number): Recado {
 
 type Trio = { livro: Omit<Recado, 'tipo'>; jogo: Omit<Recado, 'tipo'>; agrado: Omit<Recado, 'tipo'> };
 /** Para cada assunto, o que o livro tem, o jogo que responde e a oferenda que combina. */
-const POR_TEMA: Partial<Record<Tema, Trio>> = {
+export const POR_TEMA: Partial<Record<Tema, Trio>> = {
   amor: {
     livro: { marca: 'Sobre o que você perguntou', chamada: 'Há axé cigano para casal', texto: 'Mamão, mel e fitas coloridas, com o modo de fazer. Está no livro, junto dos outros trabalhos de amor.', botao: 'Conhecer o livro' },
     jogo: { marca: 'Ainda ficou dúvida?', chamada: 'As cartas mostram o outro lado', texto: 'Três do baralho cigano, lidas uma por uma, sobre você e essa pessoa.', botao: 'Pedir as três cartas', pedido: 'Jogue o baralho cigano para mim sobre essa pessoa e eu', foto: 'cartas' },

@@ -78,7 +78,7 @@ describe('A mesa do Cigano Pablo', () => {
     expect(new Set(nomes).size).toBe(1);
     expect(a.dados.mesa).toEqual([`Odù ${nomes[0]}`]);
     expect(pedidos.at(-1).systemInstruction).toContain('está guardado na conta dela');
-    expect(pedidos[0].prompt).toContain('todos os preceitos');
+    expect(pedidos[0].prompt).toContain('VOCÊ NÃO ESCREVE TEXTO');
     expect(JSON.stringify(a.dados)).toContain(`O seu odù é **${nomes[0]}`);
   });
   it('o opelê avisa que não é o odù da vida e não passa preceito dos outros', async () => {
