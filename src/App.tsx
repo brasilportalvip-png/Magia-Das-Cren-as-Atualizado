@@ -10,7 +10,7 @@ import { OPEN_LOGIN_EVENT, SpecialOrderReturn } from './components/SpecialTarotP
 import { BarraDeBaixo, Topo } from './components/Topo';
 import { AppProvider, useApp } from './contexts/AppContext';
 import { cabecaDaPagina } from './lib/cabeca';
-import { horaDeAcolher, temaDe } from './data/caminhos';
+import { horaDeAcolher, temaDe, primeiroNome } from './data/caminhos';
 import { compraEsperando, guardarCompra } from './lib/compra';
 import { auth } from './lib/firebase';
 import { Chat } from './pages/Chat';
@@ -125,7 +125,7 @@ function Site() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [respondendo, setRespondendo] = useState(false);
-  const nome = (user?.fullName || '').split(' ')[0];
+  const nome = primeiroNome(user?.fullName);
   // Na dor não se vende: quem falou de saúde, luto ou desespero não recebe oferta.
   const assunto = visita.pergunta ? (horaDeAcolher(visita.pergunta) ? 'saude' : temaDe(visita.pergunta)) : undefined;
 

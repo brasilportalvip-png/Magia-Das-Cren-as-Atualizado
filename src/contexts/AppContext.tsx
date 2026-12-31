@@ -3,7 +3,7 @@ import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEm
 import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { apiFetch } from '../api';
-import { falasDasConsultas } from '../data/falas';
+import { chaveDaConversa, falasDasConsultas } from '../data/falas';
 import type { Fala } from '../data/caminhos';
 import type { PerfilNatal } from '../../serverlib/pessoa';
 import { perfilDaFicha, type ConsultaGuardada, type UserProfile } from '../types/spiritual';
@@ -26,6 +26,8 @@ interface AppContextType {
   falasProntas: boolean;
   juntarFalas: (novas: Fala[]) => void;
   esquecerFalas: () => void;
+  /** Exclui do banco e da tela as conversas escolhidas (pergunta e resposta juntas). */
+  excluirConversas: (chaves: string[]) => Promise<void>;
   /** A conta do nascimento; indefinida enquanto é feita, nula quando falta a data. */
   natal: PerfilNatal | null | undefined;
   /** Respostas que chegaram nesta visita: os recados falam do assunto da última. */
@@ -94,6 +96,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const juntarFalas = useCallback((novas: Fala[]) => setFalas((antes) => [...antes.filter((f) => !novas.some((n) => n.id === f.id)), ...novas]), []);
   const esquecerFalas = useCallback(() => setFalas([]), []);
+  const excluirConversas = useCallback(async (chaves: string[]) => {
+    for (let i = 0; i < chaves.length; i += 400) {
+      const parte = chaves.slice(i, i + 400);
+      const res = await apiFetch('/api/account/delete-history', { method: 'POST', body: JSON.stringify({ ids: parte }) });
+      const dados: any = await res.json().catch(() => ({}));
+      if (!res.ok || !dados.success) throw new Error(dados.error || 'Não foi possível excluir agora. Tente de novo.');
+      setFalas((antes) => antes.filter((f) => !parte.includes(chaveDaConversa(f))));
+    }
+  }, []);
   const contarResposta = useCallback((ultima: string, pergunta: string) => setVisita((v) => ({ quantas: v.quantas + 1, ultima, pergunta })), []);
   const abrirAgrado = useCallback(() => setAgradoAberto(true), []);
   const fecharAgrado = useCallback(() => setAgradoAberto(false), []);
@@ -176,7 +187,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   return (
     <AppContext.Provider value={{
-      user, faltaCadastro, sessao, ficha, pronto, falas, falasProntas, juntarFalas, esquecerFalas, natal, visita, contarResposta,
+      user, faltaCadastro, sessao, ficha, pronto, falas, falasProntas, juntarFalas, esquecerFalas, excluirConversas, natal, visita, contarResposta,
       agradoAberto, abrirAgrado, fecharAgrado, suporteAberto, abrirSuporte, fecharSuporte, rascunho, setRascunho, aviso, setAviso,
       login, register, salvarCadastro, resetPassword, logout, apiFetch, setUserCredits,
     }}>

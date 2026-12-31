@@ -100,7 +100,10 @@ const DE_VOLTA: Record<Tema, string> = {
 };
 
 const horaDo = (agora: Date) => (agora.getHours() < 5 ? 'Boa madrugada' : agora.getHours() < 12 ? 'Bom dia' : agora.getHours() < 18 ? 'Boa tarde' : 'Boa noite');
-const primeiroNome = (nome?: string) => (nome || '').trim().split(/\s+/)[0] || '';
+/** "flavio costa" no cadastro vira "Flavio" na fala dele. */
+export const primeiroNome = (nome?: string) => { const n = (nome || '').trim().split(/\s+/)[0] || ''; return n === n.toLowerCase() || n === n.toUpperCase() ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : n; };
+/** Pedido pronto dos botões do site antigo: lembrado em poucas palavras, sem citar a frase inteira. */
+const PEDIDO_PRONTO = /^cigano pablo, por favor, realize uma leitura d[eoa]s? (.{2,40}?) para mim agora\.?$/i;
 const faz = (dias: number) => (dias <= 0 ? 'Hoje mesmo' : dias === 1 ? 'Ontem' : dias < 30 ? `Faz ${dias} dias que` : dias < 60 ? 'Faz um mês que' : `Faz ${Math.floor(dias / 30)} meses que`);
 const encurta = (t: string, n = 110) => { const l = t.replace(/\s+/g, ' ').trim(); return l.length <= n ? l : `${l.slice(0, n).replace(/\s+\S*$/, '')}…`; };
 const diaCivil = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / 864e5);
@@ -131,6 +134,8 @@ export function saudacaoDele(p: { nome?: string; natal?: PerfilNatal | null }, f
   if (antes) {
     const dias = diaCivil(agora) - diaCivil(new Date(antes.quando));
     if (horaDeAcolher(antes.texto)) return `${abre} Você voltou, e eu não esqueci da nossa última conversa.\n\nComo você está hoje?`;
+    const pronto = PEDIDO_PRONTO.exec(antes.texto.trim());
+    if (pronto) return `${abre} Você voltou.\n\n${faz(dias)} você me pediu uma leitura de **${pronto[1]}**.\n\nO que ela mostrou andou, ou você quer olhar outra coisa hoje?`;
     return `${abre} Você voltou.\n\n${faz(dias)} você me perguntou: **“${encurta(antes.texto)}”**\n\n${DE_VOLTA[temaDe(antes.texto)]}`;
   }
   const n = p.natal;

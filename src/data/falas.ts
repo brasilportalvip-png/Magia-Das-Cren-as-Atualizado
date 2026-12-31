@@ -20,3 +20,6 @@ export function falasDasConsultas(consultas: ConsultaGuardada[]): Fala[] {
       { id: c.id, de: 'ele' as const, texto: String(c.response).trim(), quando: c.quando, ...(c.mesa?.length ? { mesa: c.mesa } : {}) },
     ]);
 }
+
+/** Pergunta e resposta têm a mesma chave: são excluídas juntas. */
+export const chaveDaConversa = (f: Fala) => f.id.replace(/^p_/, '');

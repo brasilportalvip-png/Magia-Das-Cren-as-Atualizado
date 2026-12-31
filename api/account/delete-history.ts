@@ -27,7 +27,14 @@ export default async function handler(req: any, res: any) {
 
     const uid = decoded.uid;
 
-    const rate = await checkRateLimit(`delete_history_${uid}`, 5, 60 * 1000);
+    // Com `ids`, apaga só as conversas escolhidas. Sem `ids`, apaga todas.
+    const escolheu = req.body?.ids !== undefined;
+    const ids: string[] = escolheu && Array.isArray(req.body.ids) ? [...new Set<string>(req.body.ids.map(String))] : [];
+    if (escolheu && (!ids.length || ids.length > 400 || ids.some((id) => !/^(?!\.{1,2}$|__.*__$)[^/]{1,200}$/.test(id)))) {
+      return res.status(400).json({ success: false, code: "INVALID_IDS", error: "Escolha quais conversas excluir.", requestId });
+    }
+
+    const rate = await checkRateLimit(`${escolheu ? "delete_some" : "delete_history"}_${uid}`, escolheu ? 40 : 5, 60 * 1000);
     if (!rate.allowed) {
       res.setHeader("Retry-After", String(rate.retryAfterSec || 60));
       return res.status(429).json({
@@ -44,6 +51,13 @@ const consultationsRef = db
   .collection("users")
   .doc(uid)
   .collection("consultations");
+
+if (escolheu) {
+  const batch = db.batch();
+  ids.forEach((id) => batch.delete(consultationsRef.doc(id)));
+  await batch.commit();
+  return res.status(200).json({ success: true, deleted: ids.length, requestId });
+}
 
 while (true) {
   const snap = await consultationsRef

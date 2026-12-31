@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { LogOut, Pencil } from 'lucide-react';
 import LegalPagesModal, { type LegalPageType } from '../components/LegalPages';
 import { useApp } from '../contexts/AppContext';
+import { primeiroNome } from '../data/caminhos';
 
 const PLANOS: Record<string, string> = { silver: 'Plano Prata', gold: 'Plano Ouro' };
 const dataBr = (iso?: string) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split('-').reverse().join('/') : iso || '');
@@ -32,7 +33,7 @@ export const Perfil: React.FC = () => {
   return (
     <div id="perfil" className="mx-auto grid w-full max-w-5xl gap-5 px-3 py-6 sm:px-6 lg:grid-cols-2 lg:py-10">
       <section className={caixa}>
-        <h1 className="font-titulo text-4xl font-bold text-ouro">{user.fullName.split(' ')[0]}</h1>
+        <h1 className="font-titulo text-4xl font-bold text-ouro">{primeiroNome(user.fullName)}</h1>
         <p className="mt-1 text-lg text-zinc-100">Você tem <strong className="text-white">{user.credits} créditos</strong>.</p>
         <Lista itens={linhas} />
         <div className="mt-5 grid gap-3">

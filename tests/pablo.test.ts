@@ -11,6 +11,7 @@ vi.mock('../api/_lib/firebaseAdmin', () => ({
 vi.mock('../api/_lib/rateLimit', () => ({ checkRateLimit: async () => ({ allowed: true, remaining: 9 }), getClientIp: () => '127.0.0.1' }));
 
 import consultHandler, { tipoDaMensagem } from '../api/consult.js';
+import deleteHistoryHandler from '../api/account/delete-history.js';
 import ragHandler from '../api/rag.js';
 import registerHandler from '../api/security/register-check.js';
 import { PLANS } from '../api/payments/create.js';
@@ -24,7 +25,7 @@ import * as gemini from '../serverlib/services/geminiService.js';
 import { PACOTES } from '../src/config/pricing.js';
 import { comBarras, diaEscrito } from '../src/components/PrimeiraPalavra.js';
 import { chamadoDaPorta, continuacoes, esperaDe, horaDeAcolher, JOGOS, palavraDaPorta, saudacaoDele, temaDe, type Fala } from '../src/data/caminhos.js';
-import { falasDasConsultas } from '../src/data/falas.js';
+import { chaveDaConversa, falasDasConsultas } from '../src/data/falas.js';
 import { LIVRO } from '../src/data/livro.js';
 import { AGRADO_AVISO, AGRADOS, agradosPara, escolherRecado, proximoRecado, RECADOS } from '../src/data/recados.js';
 import { drawTarotCards, FULL_DECK } from '../src/oraculos/tarotEngine.js';
@@ -182,6 +183,40 @@ describe('A mesa do Cigano Pablo', () => {
     expect(pedidos).toHaveLength(1);
     expect(await q.saldo()).toBe(20);
   });
+  it('pede o odù pelo número: ensina, com os ebós do livro, sem abrir jogo', () => {
+    for (const q of ['odu 7 o que diz e ebos para positivo', 'me fala do odu número 7', '7º odu', 'sete búzios abertos, o que quer dizer?']) {
+      const m = abrirMesa(q, natal, FUSO);
+      expect(m.pecas, q).toEqual([]);
+      expect(m.raw, q).toBeUndefined();
+      expect(m.rotulo.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q).toBe('Odi');
+      expect(m.regra, q).toContain('Nenhum jogo foi feito');
+      expect(m.regra, q).toContain('na ordem de chegada de Ifá, o 7º é');
+    }
+    expect(abrirMesa('odu 7 de ifá, o que ele ensina?', natal, FUSO).rotulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).toBe('Obara Meji');
+    expect(abrirMesa('me fala de um odu', natal, FUSO).regra).not.toContain('pelo número');
+    for (const q of ['qual ebó para dinheiro?', 'o que o livro diz de ebó para amor', 'quais os odus?']) expect(pediuJogo(q), q).toBe(false);
+    for (const q of ['jogue os búzios e me diga o ebó', 'tire as cartas para mim', 'qual o meu odu?']) expect(pediuJogo(q), q).toBe(true);
+  });
+
+  it('a pessoa exclui uma conversa ou todas; as de outra pessoa ficam, e os créditos não mudam', async () => {
+    const p = await pessoa(); const outra = await pessoa();
+    for (const [q, k] of [['ele volta para mim?', 'conv_0001'], ['vou conseguir o emprego?', 'conv_0002'], ['e a minha casa nova?', 'conv_0003']]) await p.pedir({ message: q, idempotencyKey: k });
+    await outra.pedir({ message: 'ela me ama?', idempotencyKey: 'conv_0001' });
+    const saldo = await p.saldo();
+    expect((await p.pedir({ ids: ['conv_0002'] }, deleteHistoryHandler)).dados.success).toBe(true);
+    expect((await p.guardadas()).map((c: any) => c.id).sort()).toEqual(['conv_0001', 'conv_0003']);
+    for (const ids of [[], 'conv_0001', ['a/b'], ['..']]) expect((await p.pedir({ ids }, deleteHistoryHandler)).status, JSON.stringify(ids)).toBe(400);
+    expect(await p.guardadas()).toHaveLength(2);
+    expect((await p.pedir({}, deleteHistoryHandler)).status).toBe(200);
+    expect(await p.guardadas()).toHaveLength(0);
+    expect(await outra.guardadas()).toHaveLength(1);
+    expect(await p.saldo()).toBe(saldo);
+    await p.pedir({ message: 'o que me espera agora?', idempotencyKey: 'conv_0004' });
+    expect(pedidos.at(-1).systemInstruction).not.toContain('ele volta para mim?');
+    expect(chaveDaConversa({ id: 'p_conv_0001' } as Fala)).toBe('conv_0001');
+    expect(saudacaoDele({ nome: 'flavio' }, [])).toContain('Flavio');
+  });
+
   it('cumprimento e dúvida de conta são de graça; cumprimento com pergunta é consulta', async () => {
     for (const m of ['Boa noite, Cigano Pablo!', 'obrigada meu amigo', 'salve']) expect(tipoDaMensagem(m), m).toBe('CONVERSA');
     expect(tipoDaMensagem('quanto custa uma consulta?')).toBe('SUPORTE');
