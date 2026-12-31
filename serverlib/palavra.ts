@@ -5,7 +5,7 @@ import { falasDasConsultas } from '../src/data/falas.js';
 import type { NatalData, OracleRawResult, TipoDeLeitura, UserProfile } from '../src/types/spiritual.js';
 import { firestore } from './_firebaseAdmin.js';
 import { abrirMesa, lerComLivro, querOduDaVida } from './leitura.js';
-import { oduDaVida } from './odu.js';
+import { continuaOdu, oduDaVida } from './odu.js';
 import { nomeDaOutraPessoa, perfilNatal } from './pessoa.js';
 import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from './presenca.js';
 import { perguntasLivres } from './services/bookSubjects.js';
@@ -82,8 +82,10 @@ export async function palavraDele(user: UserProfile, pergunta: string, inicio: n
   const natal: NatalData | null = user.birthDate ? { fullName: user.fullName || '', birthDate: user.birthDate, birthTime: user.birthTime || null, timezone: fuso } : null;
 
   // Jogo só quando a pessoa pede, e feito de verdade; pergunta comum procura a resposta no livro.
-  const mesa = abrirMesa(pergunta, natal, fuso, querOduDaVida(pergunta) ? await oduDaVida(firestore, user.uid) : undefined);
   const falas = await falasGuardadas(user.uid);
+  // "Inimigo", "o que mais o livro ensina sobre isso?": depois de um odù, a pergunta é sobre ele.
+  const pedidoDoOdu = continuaOdu(pergunta, falas[falas.length - 1]?.texto);
+  const mesa = abrirMesa(pedidoDoOdu, natal, fuso, querOduDaVida(pedidoDoOdu) ? await oduDaVida(firestore, user.uid) : undefined);
   const perguntas = falas.filter((f) => f.de === 'pessoa');
   const anterior = perguntas[perguntas.length - 1]?.texto;
   // "E agora?" sozinho não acha nada no livro: a busca leva junto o assunto anterior.
@@ -164,7 +166,7 @@ OBEDEÇA AO TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do liv
 `;
 
   const texto = await lerComLivro({
-    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, resumoDe: mesa.resumoDe, preceitosDe: mesa.preceitosDe, abertura: mesa.abertura, pergunta, inicio,
+    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, resumoDe: mesa.resumoDe, preceitosDe: mesa.preceitosDe, abertura: mesa.abertura, pergunta: pedidoDoOdu, inicio,
     temperatura: modo === 'receita' ? 0.3 : modo === 'ensino' ? 0.5 : 0.8,
     maxTokens: modo === 'vida' ? 3200 : 5000,
   });
