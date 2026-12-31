@@ -8,7 +8,7 @@ import { citadosNoLivro, doCigano, receitaPara } from './citados.js';
 import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
 import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, eboPeloNumero, ebosDoOdu, ebosPedidos, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres, regraDoEbo } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
-import { completarResumo, ENTRADAS_DO_ODU_DA_VIDA, escreverTrabalhos, FIEL_AO_ODU, mesaDoOduDaVida, pedeOduDaVida, pedeTrabalho, REGRA_DO_OPELE, REGRA_DOS_TRABALHOS } from './odu.js';
+import { completarResumo, ENTRADAS_DO_ODU_DA_VIDA, escreverPreceitos, escreverTrabalhos, FIEL_AO_ODU, mesaDoOduDaVida, pedeOduDaVida, pedeTrabalho, REGRA_DO_OPELE, REGRA_DOS_TRABALHOS } from './odu.js';
 import type { OmoOdu } from '../src/oraculos/omoOdu.js';
 import { completarEbos, finalidadesDoLivro, querTodosOsEbos } from './ebos.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
@@ -133,6 +133,7 @@ export interface Mesa {
   trabalhosDe?: string;
   /** O ire e o osogbo deste odù saem inteiros. */
   resumoDe?: string;
+  preceitosDe?: string;
   /** Quando a mesa já sabe o tipo de resposta. */
   modo?: 'ensino';
   /** Perguntou sobre um odù: a resposta ensina, não aconselha. */
@@ -150,7 +151,7 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const { ifa, regra } = mesaDoOduDaVida(daVida, fuso);
     const raw = { ifa };
     return {
-      raw, tipo: 'ifa_256', pecas: pecasDaMesa(raw), rotulo: ifa.name, resumoDe: ifa.name, regra: querEbo ? `${regra}\n${REGRA_DOS_TRABALHOS}` : regra, ...(querEbo ? { trabalhosDe: ifa.name } : {}),
+      raw, tipo: 'ifa_256', pecas: pecasDaMesa(raw), rotulo: ifa.name, resumoDe: ifa.name, preceitosDe: ifa.name, regra: querEbo ? `${regra}\n${REGRA_DOS_TRABALHOS}` : regra, ...(querEbo ? { trabalhosDe: ifa.name } : {}),
       perguntas: [...oracleBookQuestions(raw, ''), ...ENTRADAS_DO_ODU_DA_VIDA],
     };
   }
@@ -237,6 +238,7 @@ export async function lerComLivro(p: {
   ebosDe?: number;
   trabalhosDe?: string;
   resumoDe?: string;
+  preceitosDe?: string;
   pergunta?: string;
   maxTokens?: number;
   temperatura?: number;
@@ -246,7 +248,7 @@ export async function lerComLivro(p: {
   const base = `${p.pedido}\n${livro}`;
   const resta = () => LIMITE_MS - (Date.now() - p.inicio);
   const escrever = async (extra: string, tempo: number) =>
-    (await escreverLeitura({ ai: p.ai, systemInstruction: p.sistema, prompt: base + extra, tempoTotalMs: tempo, maxTokens: p.maxTokens ?? 2500, temperatura: p.trabalhosDe || p.resumoDe ? 0.4 : p.temperatura })).texto;
+    (await escreverLeitura({ ai: p.ai, systemInstruction: p.sistema, prompt: base + extra, tempoTotalMs: tempo, maxTokens: p.maxTokens ?? 2500, temperatura: p.trabalhosDe || p.resumoDe ? 0.2 : p.temperatura })).texto;
 
   const pecas = p.pecas || [];
   let texto = await escrever('', Math.max(12_000, resta() - (pecas.length ? 6_000 : 0)));
@@ -266,6 +268,7 @@ Escreva agora só a continuação, com a mesma voz e em texto corrido, sem sauda
   texto = finalidadeDoLivro(texto, livro);
   if (p.ebosDe) texto = completarEbos(texto, livro, p.ebosDe);
   if (p.resumoDe) texto = completarResumo(texto, livro, p.resumoDe);
+  if (p.preceitosDe) texto = escreverPreceitos(texto, livro, p.preceitosDe, Boolean(p.trabalhosDe));
   if (p.trabalhosDe) texto = escreverTrabalhos(texto, livro, p.trabalhosDe, p.pergunta);
   return faltam.length ? `${texto}\n\nNa mesa também saiu: ${faltam.map((f) => f.titulo).join('; ')}.` : texto;
 }
