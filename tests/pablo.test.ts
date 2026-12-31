@@ -78,12 +78,14 @@ describe('A mesa do Cigano Pablo', () => {
     expect(new Set(nomes).size).toBe(1);
     expect(a.dados.mesa).toEqual([`Odù ${nomes[0]}`]);
     expect(pedidos.at(-1).systemInstruction).toContain('está guardado na conta dela');
+    expect(pedidos[0].systemInstruction).toContain('OS TRABALHOS DESTE ODÙ');
+    expect(pedidos.at(-1).systemInstruction).not.toContain('OS TRABALHOS DESTE ODÙ');
   });
   it('o opelê avisa que não é o odù da vida e não passa preceito dos outros', async () => {
     const p = await pessoa();
     await p.pedir({ message: 'consulte o Ifá para mim', idempotencyKey: 'chave_opele' });
     expect(pedidos[0].systemInstruction).toContain('não é o odù de nascimento da pessoa');
-    expect(pedidos[0].systemInstruction).toContain('não crie cor, folha, hora');
+    expect(pedidos[0].systemInstruction).toContain('Conte o itan pelos fatos');
   });
 
   it('todo jogo oferecido acontece de verdade, custa 5 créditos e mostra tudo que saiu', async () => {

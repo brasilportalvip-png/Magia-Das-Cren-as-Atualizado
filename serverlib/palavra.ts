@@ -90,7 +90,7 @@ export async function palavraDele(user: UserProfile, pergunta: string, inicio: n
   if (!mesa.raw && anterior && pergunta.trim().split(/\s+/).length <= 6) mesa.perguntas.push(...perguntasLivres(anterior).slice(0, 1));
 
   const tema = temaDe(pergunta);
-  const modo = modoDaResposta(pergunta, Boolean(mesa.raw), mesa.ensina);
+  const modo = mesa.modo ?? modoDaResposta(pergunta, Boolean(mesa.raw), mesa.ensina);
   const daVida = modo === 'vida' || modo === 'jogo';
   const semNamoro = daVida && (NAO_E_NAMORO[tema] || NEGOCIO.test(pergunta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
 
@@ -164,7 +164,7 @@ OBEDEÇA AO TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do liv
 `;
 
   const texto = await lerComLivro({
-    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, inicio,
+    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, resumoDe: mesa.resumoDe, pergunta, inicio,
     temperatura: modo === 'receita' ? 0.3 : modo === 'ensino' ? 0.5 : 0.8,
     maxTokens: modo === 'vida' ? 3200 : 5000,
   });
