@@ -4,7 +4,8 @@ import { temaDe, type Fala } from '../src/data/caminhos.js';
 import { falasDasConsultas } from '../src/data/falas.js';
 import type { NatalData, OracleRawResult, TipoDeLeitura, UserProfile } from '../src/types/spiritual.js';
 import { firestore } from './_firebaseAdmin.js';
-import { abrirMesa, lerComLivro } from './leitura.js';
+import { abrirMesa, lerComLivro, querOduDaVida } from './leitura.js';
+import { oduDaVida } from './odu.js';
 import { nomeDaOutraPessoa, perfilNatal } from './pessoa.js';
 import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from './presenca.js';
 import { perguntasLivres } from './services/bookSubjects.js';
@@ -81,7 +82,7 @@ export async function palavraDele(user: UserProfile, pergunta: string, inicio: n
   const natal: NatalData | null = user.birthDate ? { fullName: user.fullName || '', birthDate: user.birthDate, birthTime: user.birthTime || null, timezone: fuso } : null;
 
   // Jogo só quando a pessoa pede, e feito de verdade; pergunta comum procura a resposta no livro.
-  const mesa = abrirMesa(pergunta, natal, fuso);
+  const mesa = abrirMesa(pergunta, natal, fuso, querOduDaVida(pergunta) ? await oduDaVida(firestore, user.uid) : undefined);
   const falas = await falasGuardadas(user.uid);
   const perguntas = falas.filter((f) => f.de === 'pessoa');
   const anterior = perguntas[perguntas.length - 1]?.texto;
@@ -163,7 +164,7 @@ OBEDEÇA AO TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do liv
 `;
 
   const texto = await lerComLivro({
-    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, inicio,
+    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, inicio,
     temperatura: modo === 'receita' ? 0.3 : modo === 'ensino' ? 0.5 : 0.8,
     maxTokens: modo === 'vida' ? 3200 : 5000,
   });
